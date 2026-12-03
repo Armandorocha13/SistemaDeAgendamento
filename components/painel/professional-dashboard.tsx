@@ -36,6 +36,7 @@ import {
   type TomorrowBooking,
 } from "./tomorrow-reminders-card";
 import { ChangePasswordCard } from "@/components/auth/change-password-card";
+import { PushNotificationsCard } from "./push-notifications-card";
 import {
   ProfileSettingsTab,
   type ProfileSettingsData,
@@ -203,6 +204,8 @@ export function ProfessionalDashboard({
         })}
       </div>
 
+      {activeTab === "agenda" && <PushNotificationsCard isPromptOnly />}
+
       {activeTab === "agenda" && (
         <TomorrowRemindersCard
           bookings={tomorrowBookings}
@@ -265,6 +268,7 @@ export function ProfessionalDashboard({
       {activeTab === "config" && (
         <>
           <ProfileSettingsTab profile={profile} />
+          <PushNotificationsCard />
           <ChangePasswordCard />
         </>
       )}

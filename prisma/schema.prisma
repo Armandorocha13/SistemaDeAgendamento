@@ -149,6 +149,7 @@ model Profile {
   customerNotes CustomerNote[]
   subscriptionPayments SubscriptionPayment[]
   teamMembers          TeamMember[]
+  pushSubscriptions    PushSubscription[]
 
   @@index([statusAssinatura, expiraEm, vitrineAtiva])
   @@index([category])
@@ -254,6 +255,20 @@ model TeamMember {
 
   @@index([profileId, isActive])
   @@map("membros_equipe")
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  profileId String   @map("profile_id")
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([profileId])
+  @@map("inscricoes_push")
 }
 
 model SubscriptionPayment {

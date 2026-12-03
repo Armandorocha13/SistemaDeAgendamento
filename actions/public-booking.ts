@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { returnValidationErrors } from "next-safe-action";
 import { actionClient } from "@/lib/action-client";
 import { withRlsContext } from "@/lib/prisma";
@@ -15,6 +16,11 @@ import {
 import { normalizeWhatsapp } from "@/lib/format";
 import { computeDepositInCents } from "@/lib/deposit";
 import { ANY_TEAM_MEMBER } from "@/lib/constants";
+import {
+  notifyCanceledBooking,
+  notifyNewBooking,
+  notifyRescheduledBooking,
+} from "@/lib/booking-notifications";
 import {
   activePublicProfileWhere,
   loadDayAvailability,
@@ -214,6 +220,11 @@ export const createPublicBookingAction = actionClient
     revalidatePath("/painel");
     revalidatePath("/meus-horarios");
 
+    if ("booking" in bookingResult && bookingResult.booking) {
+      const createdBooking = bookingResult.booking;
+      after(() => notifyNewBooking(createdBooking));
+    }
+
     return bookingResult;
   });
 
@@ -330,6 +341,15 @@ export const rescheduleCustomerBookingAction = actionClient
     revalidatePath("/meus-horarios");
     revalidatePath("/painel");
 
+    if ("booking" in result && result.booking) {
+      const rescheduledBooking = result.booking;
+      const previous = {
+        dateStr: result.previousDateStr,
+        startTimeStr: result.previousStartTimeStr,
+      };
+      after(() => notifyRescheduledBooking(rescheduledBooking, previous));
+    }
+
     return result;
   });
 
@@ -372,6 +392,10 @@ export const cancelCustomerBookingAction = actionClient
 
     revalidatePath("/meus-horarios");
     revalidatePath("/painel");
+
+    if (updated) {
+      after(() => notifyCanceledBooking(updated));
+    }
 
     return { ok: true };
   });

@@ -46,6 +46,7 @@
     "streamdown": "1.6.10",
     "stripe": "18.4.0",
     "tailwind-merge": "^3.4.0",
+    "web-push": "3.6.7",
     "zod": "4.1.13"
   },
   "devDependencies": {
@@ -54,6 +55,7 @@
     "@types/node": "^24.10.3",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "3.6.4",
     "eslint": "^9",
     "eslint-config-next": "16.0.10",
     "eslint-plugin-simple-import-sort": "12.1.1",

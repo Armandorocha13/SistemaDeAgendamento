@@ -16,6 +16,11 @@ export const metadata: Metadata = {
   title: `${APP_NAME} — ${APP_SLOGAN}`,
   description:
     "Agende seu horário online com qualquer profissional de hora marcada, sem complicação.",
+  appleWebApp: {
+    capable: true,
+    title: APP_NAME,
+    statusBarStyle: "default",
+  },
 };
 
 export default async function RootLayout({
