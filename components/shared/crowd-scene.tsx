@@ -1,16 +1,41 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useRef } from "react";
 import { animate } from "framer-motion";
 import { Check } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { cn } from "@/lib/utils";
-import { CrowdPerson, randomPersonLook } from "./crowd-person";
 
 const MAX_CROWD = 30;
 const SLOT_COUNT = 3;
 const REM = 16;
-const BOOKING_LINK_TEXT = "horacerta.app/seu-espaco";
+const BOOKING_LINK_TEXT = "horacertaapp.vercel.app/seu-espaco";
+const PEEP_ASSET_BASE_URL =
+  "https://wbarljqnwyapytycfglm.supabase.co/storage/v1/object/public/canvas_assets/c5b084d7-d978-4942-8775-19c92226e9c1";
+const PEEP_IDS = [
+  "381d6479-f5b5-49ca-82f3-474c87c62996",
+  "9df39fca-20db-4273-bf7e-488d04a13321",
+  "3c8ee64a-67b3-4a2c-84d5-c665c725e7c5",
+  "3ccafa92-f479-4885-a6fb-0af92993b7f6",
+  "735686b6-9bd5-4ab1-9fe6-59c50b5e2eb0",
+  "3f775475-8920-4f55-b7c1-16bf192a0b1f",
+  "b56ceaf5-7fb3-40a2-bb1a-d41c547c71ca",
+  "4bd0452d-b321-4488-b57a-0c52dc73ceb1",
+  "5d3553c5-a46f-4238-bcb5-02ff60b0f907",
+  "6669baf9-e6d8-476b-abd4-e3d52517aee8",
+  "2a2fffcb-9e4e-4610-a2ec-c2c334e29001",
+  "742a5c0b-c77f-4ab3-96eb-dbca387f5ff8",
+  "da0b3073-d6fd-46d2-a1f6-747fbfedf2b1",
+  "d9738cd5-9685-47c4-9eab-e004c4d83776",
+  "706557e0-8408-4b07-bcab-2968cf4c493e",
+  "45a054f3-181d-4746-983d-12be5078e2f0",
+  "38ab3806-883c-4868-9198-a1db96941d06",
+  "6a165ed6-e6e5-4695-9aff-bd2cd51c4b1e",
+  "c5d7e55b-3899-4297-8632-a5f6a186ac05",
+  "25b3470e-e046-42f5-9b36-591d37e72d28",
+];
+const PEEP_URLS = PEEP_IDS.map((id) => `${PEEP_ASSET_BASE_URL}/${id}.svg`);
 
 const REACHES = [
   { tag: "Barbearia", need: "Precisa cortar o cabelo?", reply: "Sexta, 14:00 · Corte" },
@@ -80,15 +105,20 @@ export function CrowdScene({
   const composeTextRef = useRef<HTMLSpanElement>(null);
   const personRefs = useRef<(HTMLDivElement | null)[]>([]);
   const figureRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const peepRefs = useRef<(HTMLDivElement | null)[]>([]);
   const badgeRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const tipRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tipBoxRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tipTagRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const tipTextRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
-  const looks = useMemo(() => {
+  const peeps = useMemo(() => {
     const random = createRandom(7);
-    return Array.from({ length: MAX_CROWD }, () => randomPersonLook(random));
+    return Array.from(
+      { length: MAX_CROWD },
+      (_, index) =>
+        PEEP_URLS[(index + Math.floor(random() * PEEP_URLS.length)) % PEEP_URLS.length],
+    );
   }, []);
 
   useEffect(() => {
@@ -111,6 +141,10 @@ export function CrowdScene({
       getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() ||
       "#2e7d5b";
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const fadedFilter = (walker: Walker) =>
+      `blur(${((1 - walker.depth) * 1.6).toFixed(2)}px) contrast(${(0.36 + 0.3 * walker.depth).toFixed(2)}) brightness(${(1 / (0.68 + 0.15 * walker.depth)).toFixed(2)})`;
+    const glowFilter = (strength: number, blurPx: number) =>
+      `drop-shadow(0 0 ${blurPx}px color-mix(in srgb, ${accentColor} ${strength}%, transparent))`;
 
     let width = 0;
     let height = 0;
@@ -122,8 +156,8 @@ export function CrowdScene({
 
     function placeWalker(walker: Walker, anywhere: boolean) {
       walker.depth = random();
-      walker.width = REM * (3.6 + walker.depth * 3.2);
-      walker.height = walker.width * 1.4;
+      walker.width = REM * (4.6 + walker.depth * 4.2);
+      walker.height = walker.width * 1.35;
       walker.baseline = crowdTop + crowdHeight * (0.42 + walker.depth * 0.55);
       walker.dir = random() < 0.5 ? 1 : -1;
       walker.speed = 2.2 + random() * 2.8;
@@ -135,15 +169,14 @@ export function CrowdScene({
       walker.reached = false;
 
       const element = personRefs.current[walker.index];
-      const figure = figureRefs.current[walker.index];
+      const peep = peepRefs.current[walker.index];
       const badge = badgeRefs.current[walker.index];
-      if (!element || !figure || !badge) return;
+      if (!element || !peep || !badge) return;
       element.style.width = `${walker.width}px`;
       element.style.height = `${walker.height}px`;
       element.style.zIndex = String(10 + Math.floor(walker.depth * 50));
-      element.style.opacity = (0.5 + walker.depth * 0.5).toFixed(2);
-      figure.style.transform = `scaleX(${walker.dir})`;
-      figure.style.filter = `blur(${((1 - walker.depth) * 1.2).toFixed(2)}px)`;
+      peep.style.transform = `scaleX(${walker.dir})`;
+      peep.style.filter = fadedFilter(walker);
       badge.style.transform = "scale(0)";
     }
 
@@ -207,7 +240,7 @@ export function CrowdScene({
 
     const headOf = (walker: Walker): [number, number] => [
       walker.px,
-      walker.baseline - walker.height + walker.bob + walker.height * 0.23,
+      walker.baseline - walker.height + walker.bob + walker.height * 0.3,
     ];
 
     function pickWalker() {
@@ -250,10 +283,12 @@ export function CrowdScene({
       nextStartAt = now + 2.6;
       walker.state = "locked";
       const element = personRefs.current[walker.index];
-      const figure = figureRefs.current[walker.index];
+      const peep = peepRefs.current[walker.index];
       if (element) element.style.zIndex = "70";
-      if (element) element.style.opacity = "1";
-      if (figure) figure.style.filter = "none";
+      if (peep) {
+        peep.style.filter = "none";
+        peep.style.transform = `scaleX(${walker.dir}) scale(1.07)`;
+      }
     }
 
     function drawCalendarIcon(x: number, y: number, scale: number) {
@@ -427,6 +462,7 @@ export function CrowdScene({
         const tipBox = tipBoxRefs.current[slotIndex];
         const element = personRefs.current[walker.index];
         const figure = figureRefs.current[walker.index];
+        const peep = peepRefs.current[walker.index];
         const badge = badgeRefs.current[walker.index];
 
         if (slot.stage < 1 && age >= 0.9) {
@@ -452,8 +488,9 @@ export function CrowdScene({
           slot.stage = 4;
           walker.state = "read";
           walker.reached = true;
+          if (peep) peep.style.filter = glowFilter(60, 14);
           if (figure) {
-            animate(figure, { y: [0, -22, 0] }, { duration: 0.6 });
+            animate(figure, { y: [0, -26, 0] }, { duration: 0.6, ease: [0.3, 0, 0.3, 1] });
           }
         }
         if (slot.stage < 5 && age >= 4.45) {
@@ -471,6 +508,10 @@ export function CrowdScene({
           pop(tipBox, false);
           walker.state = "walk";
           if (element) element.style.zIndex = String(10 + Math.floor(walker.depth * 50));
+          if (peep) {
+            peep.style.transform = `scaleX(${walker.dir})`;
+            peep.style.filter = glowFilter(45, 8);
+          }
         }
         if (age >= 7.1) {
           slot.walker = null;
@@ -577,7 +618,7 @@ export function CrowdScene({
       />
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
-        {looks.map((look, index) => (
+        {peeps.map((peepUrl, index) => (
           <div
             key={index}
             ref={(element) => {
@@ -591,13 +632,28 @@ export function CrowdScene({
               }}
               className="size-full origin-bottom"
             >
-              <CrowdPerson look={look} />
+              <div
+                ref={(element) => {
+                  peepRefs.current[index] = element;
+                }}
+                className="relative size-full transition-[filter,transform] duration-500"
+              >
+                <Image
+                  src={peepUrl}
+                  alt=""
+                  fill
+                  unoptimized
+                  draggable={false}
+                  sizes="10rem"
+                  className="object-contain"
+                />
+              </div>
             </div>
             <span
               ref={(element) => {
                 badgeRefs.current[index] = element;
               }}
-              className="absolute top-[4%] right-[14%] flex size-6 scale-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-2 ring-card"
+              className="absolute top-[8%] left-[64%] flex size-6 scale-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-2 ring-card"
             >
               <Check className="size-3.5" strokeWidth={3.2} />
             </span>
