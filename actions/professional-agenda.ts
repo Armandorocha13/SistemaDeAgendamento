@@ -20,6 +20,7 @@ const manualBookingSchema = z.object({
   serviceIds: z.array(z.string().uuid()).min(1, "Selecione pelo menos um serviço."),
   notes: z.string().optional(),
   confirmOverbook: z.boolean().optional(),
+  teamMemberId: z.string().uuid().optional(),
 });
 
 export const createManualBookingAction = activeProfessionalActionClient
@@ -45,6 +46,18 @@ export const createManualBookingAction = activeProfessionalActionClient
         if (services.length === 0) {
           return { error: "Selecione pelo menos um serviço válido." };
         }
+
+        const teamMember = parsedInput.teamMemberId
+          ? await tx.teamMember.findFirst({
+              where: { id: parsedInput.teamMemberId, profileId: ctx.profile.id },
+              select: { id: true },
+            })
+          : null;
+
+        if (parsedInput.teamMemberId && !teamMember) {
+          return { error: "Profissional da equipe não encontrado." };
+        }
+        const teamMemberId = teamMember?.id ?? null;
 
         const totalDurationMinutes = services.reduce(
           (acc, s) => acc + s.durationMinutes,
@@ -73,14 +86,22 @@ export const createManualBookingAction = activeProfessionalActionClient
             id: true,
             startTimeStr: true,
             totalDurationMinutes: true,
+            teamMemberId: true,
           },
         });
 
-        const overlaps = existingSameDay.some((b) => {
-          const bStart = timeToMinutes(b.startTimeStr);
-          const bEnd = bStart + b.totalDurationMinutes;
-          return candidateStartMin < bEnd && candidateEndMin > bStart;
-        });
+        const overlaps = existingSameDay
+          .filter(
+            (b) =>
+              teamMemberId === null ||
+              b.teamMemberId === null ||
+              b.teamMemberId === teamMemberId,
+          )
+          .some((b) => {
+            const bStart = timeToMinutes(b.startTimeStr);
+            const bEnd = bStart + b.totalDurationMinutes;
+            return candidateStartMin < bEnd && candidateEndMin > bStart;
+          });
 
         if (overlaps && !parsedInput.confirmOverbook) {
           return { needsConfirmation: true };
@@ -109,6 +130,7 @@ export const createManualBookingAction = activeProfessionalActionClient
             paymentStatus: "pendente",
             isOverbook: overlaps,
             notes: parsedInput.notes?.trim() || null,
+            teamMemberId,
           },
         });
 

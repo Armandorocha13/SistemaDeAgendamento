@@ -1,4 +1,8 @@
 import { withRlsContext } from "@/lib/prisma";
+import {
+  addDaysToDateStr,
+  getTodaySaoPauloDateStr,
+} from "@/lib/schedule-utils";
 
 export async function getProfessionalDashboardData(params: {
   userId: string;
@@ -8,6 +12,7 @@ export async function getProfessionalDashboardData(params: {
 }) {
   const { userId, role, profileId, dateStr } = params;
   const monthPrefix = dateStr.slice(0, 7);
+  const tomorrowDateStr = addDaysToDateStr(getTodaySaoPauloDateStr(), 1);
 
   return withRlsContext({ userId, role }, async (tx) => {
     const [
@@ -18,12 +23,15 @@ export async function getProfessionalDashboardData(params: {
       monthBookings,
       allBookingsForClients,
       customerNotes,
+      tomorrowBookings,
+      teamMembers,
     ] = await Promise.all([
       tx.booking.findMany({
         where: {
           profileId,
           dateStr,
         },
+        include: { teamMember: { select: { name: true } } },
         orderBy: [{ startTimeStr: "asc" }, { createdAt: "asc" }],
       }),
       tx.blockedSlot.findMany({
@@ -72,6 +80,26 @@ export async function getProfessionalDashboardData(params: {
       tx.customerNote.findMany({
         where: { profileId },
       }),
+      tx.booking.findMany({
+        where: {
+          profileId,
+          dateStr: tomorrowDateStr,
+          status: { in: ["pendente", "confirmado"] },
+        },
+        select: {
+          id: true,
+          customerName: true,
+          customerWhatsapp: true,
+          dateStr: true,
+          startTimeStr: true,
+          servicesSummary: true,
+        },
+        orderBy: { startTimeStr: "asc" },
+      }),
+      tx.teamMember.findMany({
+        where: { profileId },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      }),
     ]);
 
     return {
@@ -82,6 +110,9 @@ export async function getProfessionalDashboardData(params: {
       monthBookings,
       allBookingsForClients,
       customerNotes,
+      tomorrowBookings,
+      tomorrowDateStr,
+      teamMembers,
     };
   });
 }

@@ -1,23 +1,11 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { Copy, ExternalLink, Link2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { buildWhatsappShareUrl } from "@/lib/format";
-
-function subscribeToNothing() {
-  return () => {};
-}
-
-function useAppOrigin(): string {
-  return useSyncExternalStore(
-    subscribeToNothing,
-    () => window.location.origin,
-    () => process.env.NEXT_PUBLIC_APP_URL ?? "",
-  );
-}
+import { useAppOrigin } from "@/hooks/use-app-origin";
 
 interface ShareBookingLinkCardProps {
   profileId: string;

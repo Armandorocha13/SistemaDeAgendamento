@@ -42,7 +42,7 @@ export default async function PainelPage({
       ? params.date
       : getTodaySaoPauloDateStr();
 
-  const validTabs = ["agenda", "servicos", "clientes", "config"] as const;
+  const validTabs = ["agenda", "servicos", "equipe", "clientes", "config"] as const;
   const activeTab = validTabs.includes(
     params.tab as (typeof validTabs)[number],
   )
@@ -70,6 +70,9 @@ export default async function PainelPage({
       monthBookings={dashboardData.monthBookings}
       allBookingsForClients={dashboardData.allBookingsForClients}
       customerNotes={dashboardData.customerNotes}
+      tomorrowBookings={dashboardData.tomorrowBookings}
+      tomorrowDateStr={dashboardData.tomorrowDateStr}
+      teamMembers={dashboardData.teamMembers}
       billing={{
         adminWhatsapp: platformSettings.adminWhatsapp,
         adminPixKey: platformSettings.adminPixKey,

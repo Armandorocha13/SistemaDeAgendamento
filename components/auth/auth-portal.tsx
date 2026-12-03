@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Loader2, Sparkles, UserCheck } from "lucide-react";
@@ -349,6 +350,16 @@ export function AuthPortal({
           </CardContent>
         </Card>
       )}
+
+      <p className="text-center text-sm text-muted-foreground">
+        Ainda não conhece?{" "}
+        <Link
+          href="/para-profissionais"
+          className="font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          Veja como o Hora Certa funciona
+        </Link>
+      </p>
     </div>
   );
 }

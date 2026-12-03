@@ -31,6 +31,7 @@ export function BookingSuccess({ professional, booking }: BookingSuccessProps) {
     "",
     `*Nome:* ${booking.customerName}`,
     `*Serviço:* ${booking.servicesSummary}`,
+    ...(booking.teamMemberName ? [`*Com:* ${booking.teamMemberName}`] : []),
     `*Dia:* ${dateLabel}`,
     `*Horário:* ${booking.startTimeStr} às ${booking.endTimeStr}`,
     `*Valor:* ${formatCurrency(booking.totalPriceInCents)}`,
@@ -64,11 +65,14 @@ export function BookingSuccess({ professional, booking }: BookingSuccessProps) {
         <CardContent className="space-y-4 p-4 sm:p-5">
           <BookingSummary
             rows={[
-              { label: "Profissional", value: professional.studioName },
+              { label: "Local", value: professional.studioName },
               {
                 label: "Endereço",
                 value: formatProfessionalAddress(professional),
               },
+              ...(booking.teamMemberName
+                ? [{ label: "Profissional", value: booking.teamMemberName }]
+                : []),
               { label: "Serviço", value: booking.servicesSummary },
               { label: "Dia", value: dateLabel },
               {

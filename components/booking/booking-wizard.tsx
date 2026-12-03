@@ -7,6 +7,7 @@ import {
   createPublicBookingAction,
   getAvailableTimeSlotsAction,
 } from "@/actions/public-booking";
+import { ANY_TEAM_MEMBER } from "@/lib/constants";
 import {
   formatCurrency,
   formatDateLong,
@@ -23,33 +24,49 @@ import { ConfirmStep } from "./confirm-step";
 import { DateStep } from "./date-step";
 import { ProfessionalSummaryCard } from "./professional-summary-card";
 import { ServiceStep } from "./service-step";
+import { TeamMemberStep } from "./team-member-step";
 import { TimeStep } from "./time-step";
-import type {
-  BookingProfessional,
-  BookingStep,
-  ConfirmedBooking,
+import {
+  isProfessionalDateUnavailable,
+  toLocalDateStr,
+  type BookingProfessional,
+  type BookingStepKey,
+  type ConfirmedBooking,
 } from "./booking-types";
 
-function toLocalDateStr(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+const STEP_LABELS: Record<BookingStepKey, string> = {
+  service: "Serviço",
+  member: "Profissional",
+  date: "Data",
+  time: "Horário",
+  confirm: "Confirmar",
+};
 
 export function BookingWizard({
   professional,
 }: {
   professional: BookingProfessional;
 }) {
-  const [step, setStep] = useState<BookingStep>(1);
+  const hasTeam = professional.teamMembers.length > 0;
+  const stepKeys = useMemo<BookingStepKey[]>(
+    () =>
+      hasTeam
+        ? ["service", "member", "date", "time", "confirm"]
+        : ["service", "date", "time", "confirm"],
+    [hasTeam],
+  );
+
+  const [step, setStep] = useState<BookingStepKey>("service");
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
+  const [teamMemberChoice, setTeamMemberChoice] = useState(ANY_TEAM_MEMBER);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [selectedTime, setSelectedTime] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerWhatsapp, setCustomerWhatsapp] = useState("");
   const [confirmedBooking, setConfirmedBooking] =
     useState<ConfirmedBooking | null>(null);
+
+  const stepIndex = stepKeys.indexOf(step);
 
   const selectedServices = useMemo(
     () =>
@@ -71,6 +88,10 @@ export function BookingWizard({
       ),
     [selectedServices],
   );
+
+  const selectedMemberName =
+    professional.teamMembers.find((member) => member.id === teamMemberChoice)
+      ?.name ?? null;
 
   const depositPreviewInCents = computeDepositInCents(
     professional,
@@ -106,6 +127,7 @@ export function BookingWizard({
           customerName: data.booking.customerName,
           customerWhatsapp: data.booking.customerWhatsapp,
           depositAmountInCents: data.booking.depositAmountInCents,
+          teamMemberName: data.booking.teamMember?.name ?? null,
         });
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
@@ -122,11 +144,12 @@ export function BookingWizard({
   );
 
   useEffect(() => {
-    if (step === 3 && selectedDateStr && totals.durationMinutes > 0) {
+    if (step === "time" && selectedDateStr && totals.durationMinutes > 0) {
       fetchSlots({
         profileId: professional.id,
         dateStr: selectedDateStr,
         requiredDurationMinutes: totals.durationMinutes + totals.cleanupMinutes,
+        teamMemberId: hasTeam ? teamMemberChoice : undefined,
       });
     }
   }, [
@@ -135,12 +158,24 @@ export function BookingWizard({
     totals.durationMinutes,
     totals.cleanupMinutes,
     professional.id,
+    hasTeam,
+    teamMemberChoice,
     fetchSlots,
   ]);
 
-  function goToStep(nextStep: BookingStep) {
+  function goToStep(nextStep: BookingStepKey) {
     setStep(nextStep);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function goToNextStep() {
+    const next = stepKeys[stepIndex + 1];
+    if (next) goToStep(next);
+  }
+
+  function goToPreviousStep() {
+    const previous = stepKeys[stepIndex - 1];
+    if (previous) goToStep(previous);
   }
 
   function toggleService(serviceId: string) {
@@ -152,17 +187,15 @@ export function BookingWizard({
     setSelectedTime("");
   }
 
-  function selectDate(date: Date | undefined) {
-    setSelectedDate(date);
+  function selectTeamMember(choice: string) {
+    setTeamMemberChoice(choice);
+    setSelectedDate(undefined);
     setSelectedTime("");
   }
 
-  function isDateDisabled(date: Date): boolean {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (date < today) return true;
-    if (!professional.workingDays.includes(date.getDay())) return true;
-    return professional.blockedDates.includes(toLocalDateStr(date));
+  function selectDate(date: Date | undefined) {
+    setSelectedDate(date);
+    setSelectedTime("");
   }
 
   function handleConfirmBooking(event: React.FormEvent) {
@@ -186,6 +219,7 @@ export function BookingWizard({
       startTimeStr: selectedTime,
       customerName: customerName.trim(),
       customerWhatsapp,
+      teamMemberId: hasTeam ? teamMemberChoice : undefined,
     });
   }
 
@@ -200,9 +234,12 @@ export function BookingWizard({
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-36 sm:pb-24">
       <ProfessionalSummaryCard professional={professional} />
-      <BookingProgress currentStep={step} />
+      <BookingProgress
+        currentStep={stepIndex + 1}
+        stepLabels={stepKeys.map((key) => STEP_LABELS[key])}
+      />
 
-      {step === 1 && (
+      {step === "service" && (
         <>
           <ServiceStep
             services={professional.services}
@@ -212,33 +249,51 @@ export function BookingWizard({
           {selectedServices.length > 0 && (
             <BookingActionBar
               summary={servicesSummaryLine}
-              actionLabel="Escolher dia e hora"
-              onAction={() => goToStep(2)}
+              actionLabel={hasTeam ? "Escolher profissional" : "Escolher dia e hora"}
+              onAction={goToNextStep}
             />
           )}
         </>
       )}
 
-      {step === 2 && (
+      {step === "member" && (
+        <>
+          <TeamMemberStep
+            teamMembers={professional.teamMembers}
+            selectedChoice={teamMemberChoice}
+            onSelectChoice={selectTeamMember}
+            onBack={goToPreviousStep}
+          />
+          <BookingActionBar
+            summary={selectedMemberName ?? "Qualquer profissional"}
+            actionLabel="Escolher dia e hora"
+            onAction={goToNextStep}
+          />
+        </>
+      )}
+
+      {step === "date" && (
         <>
           <DateStep
             selectedDate={selectedDate}
             selectedDateLabel={selectedDateLabel}
-            isDateDisabled={isDateDisabled}
+            isDateDisabled={(date) =>
+              isProfessionalDateUnavailable(professional, date, teamMemberChoice)
+            }
             onSelectDate={selectDate}
-            onBack={() => goToStep(1)}
+            onBack={goToPreviousStep}
           />
           {selectedDate && (
             <BookingActionBar
               summary={selectedDateLabel}
               actionLabel="Ver horários"
-              onAction={() => goToStep(3)}
+              onAction={goToNextStep}
             />
           )}
         </>
       )}
 
-      {step === 3 && (
+      {step === "time" && (
         <>
           <TimeStep
             selectedDateLabel={selectedDateLabel}
@@ -246,22 +301,30 @@ export function BookingWizard({
             isLoading={isLoadingSlots}
             selectedTime={selectedTime}
             onSelectTime={setSelectedTime}
-            onBack={() => goToStep(2)}
+            onBack={goToPreviousStep}
           />
           {selectedTime && !isLoadingSlots && (
             <BookingActionBar
               summary={`${selectedDateLabel} • ${selectedTime}`}
               actionLabel="Continuar"
-              onAction={() => goToStep(4)}
+              onAction={goToNextStep}
             />
           )}
         </>
       )}
 
-      {step === 4 && (
+      {step === "confirm" && (
         <ConfirmStep
           summaryRows={[
-            { label: "Profissional", value: professional.studioName },
+            { label: "Local", value: professional.studioName },
+            ...(hasTeam
+              ? [
+                  {
+                    label: "Profissional",
+                    value: selectedMemberName ?? "O primeiro disponível no horário",
+                  },
+                ]
+              : []),
             {
               label: selectedServices.length > 1 ? "Serviços" : "Serviço",
               value: selectedServices.map((service) => service.name).join(" + "),
@@ -286,7 +349,7 @@ export function BookingWizard({
           onCustomerNameChange={setCustomerName}
           onCustomerWhatsappChange={setCustomerWhatsapp}
           onSubmit={handleConfirmBooking}
-          onBack={() => goToStep(3)}
+          onBack={goToPreviousStep}
         />
       )}
     </div>

@@ -1,22 +1,26 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { BookingStep } from "./booking-types";
+const DEFAULT_STEP_LABELS = ["Serviço", "Data", "Horário", "Confirmar"];
 
-const STEPS: { step: BookingStep; label: string }[] = [
-  { step: 1, label: "Serviço" },
-  { step: 2, label: "Data" },
-  { step: 3, label: "Horário" },
-  { step: 4, label: "Confirmar" },
-];
+export function BookingProgress({
+  currentStep,
+  stepLabels = DEFAULT_STEP_LABELS,
+}: {
+  currentStep: number;
+  stepLabels?: string[];
+}) {
+  const steps = stepLabels.map((label, index) => ({ step: index + 1, label }));
 
-export function BookingProgress({ currentStep }: { currentStep: BookingStep }) {
   return (
     <nav aria-label="Etapas do agendamento" className="space-y-2">
       <p className="text-sm font-semibold text-muted-foreground">
-        Passo {currentStep} de {STEPS.length}
+        Passo {currentStep} de {steps.length}
       </p>
-      <ol className="grid grid-cols-4 gap-1.5">
-        {STEPS.map(({ step, label }) => {
+      <ol
+        className="grid gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
+      >
+        {steps.map(({ step, label }) => {
           const isCompleted = step < currentStep;
           const isCurrent = step === currentStep;
           return (

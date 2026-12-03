@@ -9,6 +9,7 @@ import {
   Settings,
   Sparkles,
   Users,
+  UsersRound,
 } from "lucide-react";
 import { getDaysRemaining } from "@/lib/schedule-utils";
 import { formatDateTimeBr } from "@/lib/format";
@@ -23,11 +24,17 @@ import {
 import { ServicesTab, type ProfessionalServiceItem } from "./services-tab";
 import { ClientsCashTab } from "./clients-cash-tab";
 import { ShareBookingLinkCard } from "./share-booking-link-card";
+import { TeamTab } from "./team-tab";
+import type { TeamMemberData } from "./team-member-form-dialog";
 import {
   SubscriptionReminderBanner,
   type BillingInfo,
 } from "./subscription-reminder-banner";
 import { isSubscriptionExpiringSoon } from "@/lib/billing";
+import {
+  TomorrowRemindersCard,
+  type TomorrowBooking,
+} from "./tomorrow-reminders-card";
 import { ChangePasswordCard } from "@/components/auth/change-password-card";
 import {
   ProfileSettingsTab,
@@ -35,7 +42,7 @@ import {
 } from "./profile-settings-tab";
 import { cn } from "@/lib/utils";
 
-type PainelTab = "agenda" | "servicos" | "clientes" | "config";
+type PainelTab = "agenda" | "servicos" | "equipe" | "clientes" | "config";
 
 interface ProfessionalDashboardProps {
   activeTab: PainelTab;
@@ -78,6 +85,9 @@ interface ProfessionalDashboardProps {
     technicalNotes: string;
   }[];
   billing: BillingInfo;
+  tomorrowBookings: TomorrowBooking[];
+  tomorrowDateStr: string;
+  teamMembers: TeamMemberData[];
 }
 
 export function ProfessionalDashboard({
@@ -91,6 +101,9 @@ export function ProfessionalDashboard({
   allBookingsForClients,
   customerNotes,
   billing,
+  tomorrowBookings,
+  tomorrowDateStr,
+  teamMembers,
 }: ProfessionalDashboardProps) {
   const router = useRouter();
   const daysRemaining = getDaysRemaining(profile.expiraEm);
@@ -102,6 +115,7 @@ export function ProfessionalDashboard({
   const tabs: { id: PainelTab; label: string; icon: typeof CalendarDays }[] = [
     { id: "agenda", label: "Agenda", icon: CalendarDays },
     { id: "servicos", label: "Meus Serviços", icon: Briefcase },
+    { id: "equipe", label: "Equipe", icon: UsersRound },
     { id: "clientes", label: "Clientes & Caixa", icon: Users },
     { id: "config", label: "Perfil & Regras", icon: Settings },
   ];
@@ -190,6 +204,17 @@ export function ProfessionalDashboard({
       </div>
 
       {activeTab === "agenda" && (
+        <TomorrowRemindersCard
+          bookings={tomorrowBookings}
+          tomorrowDateStr={tomorrowDateStr}
+          studioName={profile.studioName}
+          studioAddress={[profile.address, profile.neighborhood, profile.city]
+            .filter(Boolean)
+            .join(", ")}
+        />
+      )}
+
+      {activeTab === "agenda" && (
         <AgendaTimelineTab
           studioName={profile.studioName}
           selectedDateStr={selectedDateStr}
@@ -204,12 +229,26 @@ export function ProfessionalDashboard({
             autoBlockEnabled: profile.autoBlockEnabled,
           }}
           bookings={dayBookings}
+          teamMembers={teamMembers.filter((member) => member.isActive)}
           blockedSlots={dayBlockedSlots}
           services={services}
         />
       )}
 
       {activeTab === "servicos" && <ServicesTab services={services} />}
+
+      {activeTab === "equipe" && (
+        <TeamTab
+          teamMembers={teamMembers}
+          defaults={{
+            workingDays: profile.workingDays,
+            openTime: profile.openTime,
+            closeTime: profile.closeTime,
+            lunchStart: profile.lunchStart,
+            lunchEnd: profile.lunchEnd,
+          }}
+        />
+      )}
 
       {activeTab === "clientes" && (
         <ClientsCashTab

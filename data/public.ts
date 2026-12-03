@@ -74,6 +74,11 @@ export async function getPublicProfessionalById(profileId: string) {
             dateStr: true,
           },
         },
+        teamMembers: {
+          where: { isActive: true },
+          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+          select: { id: true, name: true, workingDays: true },
+        },
       },
     });
   });
@@ -104,6 +109,7 @@ export async function getCustomerBookingsByWhatsapp(normalizedWhatsapp: string) 
               avatarUrl: true,
             },
           },
+          teamMember: { select: { name: true } },
         },
         orderBy: [{ dateStr: "asc" }, { startTimeStr: "asc" }],
       });
@@ -126,4 +132,72 @@ export async function getPlatformSettings() {
       updatedAt: new Date(),
     };
   });
+}
+
+type PublicProfessional = NonNullable<
+  Awaited<ReturnType<typeof getPublicProfessionalById>>
+>;
+
+export function toBookingProfessional(professional: PublicProfessional) {
+  return {
+    id: professional.id,
+    studioName: professional.studioName,
+    fullName: professional.fullName,
+    category: professional.category,
+    bio: professional.bio,
+    avatarUrl: professional.avatarUrl,
+    whatsapp: professional.whatsapp,
+    address: professional.address,
+    neighborhood: professional.neighborhood,
+    city: professional.city,
+    autoBlockEnabled: professional.autoBlockEnabled,
+    workingDays: professional.workingDays,
+    openTime: professional.openTime,
+    closeTime: professional.closeTime,
+    lunchStart: professional.lunchStart,
+    lunchEnd: professional.lunchEnd,
+    services: professional.services,
+    blockedDates: professional.blockedSlots.map((slot) => slot.dateStr),
+    pixKey: professional.depositEnabled ? professional.pixKey : null,
+    depositEnabled: professional.depositEnabled,
+    depositType: professional.depositType,
+    depositValue: professional.depositValue,
+    depositNote: professional.depositNote,
+    teamMembers: professional.teamMembers,
+  };
+}
+
+export async function getCustomerBookingForReschedule(
+  bookingId: string,
+  normalizedWhatsapp: string,
+) {
+  const todayStr = getTodaySaoPauloDateStr();
+
+  return withRlsContext(
+    { role: "anon", customerWhatsapp: normalizedWhatsapp },
+    async (tx) => {
+      return tx.booking.findFirst({
+        where: {
+          id: bookingId,
+          customerWhatsapp: normalizedWhatsapp,
+          status: { in: ["pendente", "confirmado"] },
+          dateStr: { gte: todayStr },
+        },
+        select: {
+          id: true,
+          profileId: true,
+          dateStr: true,
+          startTimeStr: true,
+          endTimeStr: true,
+          servicesSummary: true,
+          totalDurationMinutes: true,
+          cleanupMinutes: true,
+          customerName: true,
+          customerWhatsapp: true,
+          teamMemberId: true,
+          teamMember: { select: { name: true } },
+        },
+      });
+    },
+  );
 }

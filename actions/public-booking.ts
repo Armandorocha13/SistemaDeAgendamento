@@ -1,90 +1,79 @@
 "use server";
 
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { returnValidationErrors } from "next-safe-action";
 import { actionClient } from "@/lib/action-client";
 import { withRlsContext } from "@/lib/prisma";
 import {
   buildSaoPauloDateTime,
-  computeAvailableTimeSlots,
+  getTodaySaoPauloDateStr,
   minutesToTime,
   timeToMinutes,
 } from "@/lib/schedule-utils";
 import { normalizeWhatsapp } from "@/lib/format";
 import { computeDepositInCents } from "@/lib/deposit";
+import { ANY_TEAM_MEMBER } from "@/lib/constants";
+import {
+  activePublicProfileWhere,
+  loadDayAvailability,
+  overlapsExistingBookings,
+  pickTeamMemberForSlot,
+  type DayAvailability,
+} from "@/data/availability";
+
+const dateStrSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const timeStrSchema = z.string().regex(/^\d{2}:\d{2}$/);
+const teamMemberChoiceSchema = z
+  .union([z.string().uuid(), z.literal(ANY_TEAM_MEMBER)])
+  .optional();
+
+function resolveTeamMember(
+  availability: DayAvailability,
+  startTimeStr: string,
+  requestedMemberId: string | undefined,
+): { teamMemberId: string | null; isAvailable: boolean } {
+  if (!availability.hasTeam) {
+    return { teamMemberId: null, isAvailable: availability.slots.includes(startTimeStr) };
+  }
+  const membersAtSlot = availability.memberIdsBySlot[startTimeStr] ?? [];
+  if (requestedMemberId && requestedMemberId !== ANY_TEAM_MEMBER) {
+    return {
+      teamMemberId: requestedMemberId,
+      isAvailable: membersAtSlot.includes(requestedMemberId),
+    };
+  }
+  const pickedMemberId = pickTeamMemberForSlot(availability, startTimeStr);
+  return { teamMemberId: pickedMemberId, isAvailable: pickedMemberId !== null };
+}
 
 const availableSlotsSchema = z.object({
   profileId: z.string().uuid(),
-  dateStr: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  dateStr: dateStrSchema,
   requiredDurationMinutes: z.number().int().min(15).max(480),
+  ignoreBookingId: z.string().uuid().optional(),
+  teamMemberId: teamMemberChoiceSchema,
 });
 
 export const getAvailableTimeSlotsAction = actionClient
   .inputSchema(availableSlotsSchema)
   .action(async ({ parsedInput }) => {
-    const now = new Date();
-
     return withRlsContext({ role: "anon" }, async (tx) => {
       const profile = await tx.profile.findFirst({
-        where: {
-          id: parsedInput.profileId,
-          role: "profissional",
-          vitrineAtiva: true,
-          statusAssinatura: { in: ["teste", "ativo"] },
-          expiraEm: { gt: now },
-        },
+        where: activePublicProfileWhere(parsedInput.profileId),
       });
 
       if (!profile) {
         return { slots: [] as string[], autoBlockEnabled: true };
       }
 
-      const [bookings, blockedSlots] = await Promise.all([
-        tx.booking.findMany({
-          where: {
-            profileId: profile.id,
-            dateStr: parsedInput.dateStr,
-            status: { not: "cancelado" },
-          },
-          select: {
-            id: true,
-            startTimeStr: true,
-            endTimeStr: true,
-            totalDurationMinutes: true,
-            cleanupMinutes: true,
-            status: true,
-          },
-        }),
-        tx.blockedSlot.findMany({
-          where: {
-            profileId: profile.id,
-            dateStr: parsedInput.dateStr,
-          },
-          select: {
-            id: true,
-            isFullDay: true,
-            startTimeStr: true,
-            endTimeStr: true,
-            reason: true,
-          },
-        }),
-      ]);
-
-      const slots = computeAvailableTimeSlots({
+      const { slots } = await loadDayAvailability(tx, {
+        profile,
         dateStr: parsedInput.dateStr,
         requiredDurationMinutes: parsedInput.requiredDurationMinutes,
-        config: {
-          workingDays: profile.workingDays,
-          openTime: profile.openTime,
-          closeTime: profile.closeTime,
-          lunchStart: profile.lunchStart,
-          lunchEnd: profile.lunchEnd,
-          slotIntervalMinutes: profile.slotIntervalMinutes,
-          autoBlockEnabled: profile.autoBlockEnabled,
-        },
-        bookings,
-        blockedSlots,
+        ignoreBookingId: parsedInput.ignoreBookingId,
+        teamMemberId: parsedInput.teamMemberId,
       });
 
       return {
@@ -97,10 +86,11 @@ export const getAvailableTimeSlotsAction = actionClient
 const createPublicBookingSchema = z.object({
   profileId: z.string().uuid(),
   serviceIds: z.array(z.string().uuid()).min(1, "Selecione pelo menos um serviço."),
-  dateStr: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  startTimeStr: z.string().regex(/^\d{2}:\d{2}$/),
+  dateStr: dateStrSchema,
+  startTimeStr: timeStrSchema,
   customerName: z.string().min(2, "Informe seu nome completo."),
   customerWhatsapp: z.string().min(10, "Informe seu WhatsApp com DDD."),
+  teamMemberId: teamMemberChoiceSchema,
 });
 
 export const createPublicBookingAction = actionClient
@@ -113,17 +103,9 @@ export const createPublicBookingAction = actionClient
       });
     }
 
-    const now = new Date();
-
     const bookingResult = await withRlsContext({ role: "anon" }, async (tx) => {
       const profile = await tx.profile.findFirst({
-        where: {
-          id: parsedInput.profileId,
-          role: "profissional",
-          vitrineAtiva: true,
-          statusAssinatura: { in: ["teste", "ativo"] },
-          expiraEm: { gt: now },
-        },
+        where: activePublicProfileWhere(parsedInput.profileId),
       });
 
       if (!profile) {
@@ -157,54 +139,19 @@ export const createPublicBookingAction = actionClient
       );
       const requiredDurationForCheck = totalDurationMinutes + cleanupMinutes;
 
-      const [bookings, blockedSlots] = await Promise.all([
-        tx.booking.findMany({
-          where: {
-            profileId: profile.id,
-            dateStr: parsedInput.dateStr,
-            status: { not: "cancelado" },
-          },
-          select: {
-            id: true,
-            startTimeStr: true,
-            endTimeStr: true,
-            totalDurationMinutes: true,
-            cleanupMinutes: true,
-            status: true,
-          },
-        }),
-        tx.blockedSlot.findMany({
-          where: {
-            profileId: profile.id,
-            dateStr: parsedInput.dateStr,
-          },
-          select: {
-            id: true,
-            isFullDay: true,
-            startTimeStr: true,
-            endTimeStr: true,
-            reason: true,
-          },
-        }),
-      ]);
-
-      const availableSlots = computeAvailableTimeSlots({
+      const availability = await loadDayAvailability(tx, {
+        profile,
         dateStr: parsedInput.dateStr,
         requiredDurationMinutes: requiredDurationForCheck,
-        config: {
-          workingDays: profile.workingDays,
-          openTime: profile.openTime,
-          closeTime: profile.closeTime,
-          lunchStart: profile.lunchStart,
-          lunchEnd: profile.lunchEnd,
-          slotIntervalMinutes: profile.slotIntervalMinutes,
-          autoBlockEnabled: profile.autoBlockEnabled,
-        },
-        bookings,
-        blockedSlots,
+        teamMemberId: parsedInput.teamMemberId,
       });
+      const { teamMemberId, isAvailable } = resolveTeamMember(
+        availability,
+        parsedInput.startTimeStr,
+        parsedInput.teamMemberId,
+      );
 
-      if (!availableSlots.includes(parsedInput.startTimeStr)) {
+      if (!isAvailable) {
         return {
           error:
             "Este horário acabou de ficar indisponível. Por favor, escolha outro horário.",
@@ -212,15 +159,7 @@ export const createPublicBookingAction = actionClient
       }
 
       const candidateStartMin = timeToMinutes(parsedInput.startTimeStr);
-      const candidateEndMin = candidateStartMin + totalDurationMinutes;
-      const endTimeStr = minutesToTime(candidateEndMin);
-
-      const candidateBlockEndMin = candidateStartMin + requiredDurationForCheck;
-      const overlapsExisting = bookings.some((b) => {
-        const bStart = timeToMinutes(b.startTimeStr);
-        const bEnd = bStart + b.totalDurationMinutes + (b.cleanupMinutes || 0);
-        return candidateStartMin < bEnd && candidateBlockEndMin > bStart;
-      });
+      const endTimeStr = minutesToTime(candidateStartMin + totalDurationMinutes);
 
       const booking = await tx.booking.create({
         data: {
@@ -240,12 +179,19 @@ export const createPublicBookingAction = actionClient
           origin: "plataforma",
           status: "pendente",
           paymentStatus: "pendente",
-          isOverbook: overlapsExisting,
+          isOverbook: overlapsExistingBookings(
+            availability.bookings,
+            candidateStartMin,
+            candidateStartMin + requiredDurationForCheck,
+            teamMemberId,
+          ),
           depositAmountInCents: computeDepositInCents(
             profile,
             totalPriceInCents,
           ),
+          teamMemberId,
         },
+        include: { teamMember: { select: { name: true } } },
       });
 
       return {
@@ -269,6 +215,122 @@ export const createPublicBookingAction = actionClient
     revalidatePath("/meus-horarios");
 
     return bookingResult;
+  });
+
+const RESCHEDULABLE_STATUSES = ["pendente", "confirmado"] as const;
+
+async function resolveRescheduleMemberId(
+  tx: Prisma.TransactionClient,
+  currentMemberId: string | null,
+): Promise<string> {
+  if (!currentMemberId) return ANY_TEAM_MEMBER;
+  const activeMember = await tx.teamMember.findFirst({
+    where: { id: currentMemberId, isActive: true },
+    select: { id: true },
+  });
+  return activeMember ? activeMember.id : ANY_TEAM_MEMBER;
+}
+
+const rescheduleCustomerSchema = z.object({
+  bookingId: z.string().uuid(),
+  customerWhatsapp: z.string().min(10),
+  dateStr: dateStrSchema,
+  startTimeStr: timeStrSchema,
+});
+
+export const rescheduleCustomerBookingAction = actionClient
+  .inputSchema(rescheduleCustomerSchema)
+  .action(async ({ parsedInput }) => {
+    const normalizedWhatsapp = normalizeWhatsapp(parsedInput.customerWhatsapp);
+
+    const result = await withRlsContext(
+      { role: "anon", customerWhatsapp: normalizedWhatsapp },
+      async (tx) => {
+        const booking = await tx.booking.findFirst({
+          where: {
+            id: parsedInput.bookingId,
+            customerWhatsapp: normalizedWhatsapp,
+            status: { in: [...RESCHEDULABLE_STATUSES] },
+            dateStr: { gte: getTodaySaoPauloDateStr() },
+          },
+        });
+
+        if (!booking) {
+          return { error: "Este horário não pode mais ser trocado." };
+        }
+
+        const profile = await tx.profile.findFirst({
+          where: activePublicProfileWhere(booking.profileId),
+        });
+
+        if (!profile) {
+          return { error: "Este profissional não está aceitando agendamentos no momento." };
+        }
+
+        const requiredDuration = booking.totalDurationMinutes + booking.cleanupMinutes;
+        const requestedMemberId = await resolveRescheduleMemberId(
+          tx,
+          booking.teamMemberId,
+        );
+        const availability = await loadDayAvailability(tx, {
+          profile,
+          dateStr: parsedInput.dateStr,
+          requiredDurationMinutes: requiredDuration,
+          ignoreBookingId: booking.id,
+          teamMemberId: requestedMemberId,
+        });
+        const { teamMemberId, isAvailable } = resolveTeamMember(
+          availability,
+          parsedInput.startTimeStr,
+          requestedMemberId,
+        );
+
+        if (!isAvailable) {
+          return {
+            error: "Este horário acabou de ficar indisponível. Escolha outro, por favor.",
+          };
+        }
+
+        const startMin = timeToMinutes(parsedInput.startTimeStr);
+        const endTimeStr = minutesToTime(startMin + booking.totalDurationMinutes);
+
+        const updated = await tx.booking.update({
+          where: { id: booking.id },
+          data: {
+            dateStr: parsedInput.dateStr,
+            startTimeStr: parsedInput.startTimeStr,
+            endTimeStr,
+            startTime: buildSaoPauloDateTime(parsedInput.dateStr, parsedInput.startTimeStr),
+            endTime: buildSaoPauloDateTime(parsedInput.dateStr, endTimeStr),
+            status: "pendente",
+            isOverbook: overlapsExistingBookings(
+              availability.bookings,
+              startMin,
+              startMin + requiredDuration,
+              teamMemberId,
+            ),
+            teamMemberId,
+          },
+        });
+
+        return {
+          booking: updated,
+          previousDateStr: booking.dateStr,
+          previousStartTimeStr: booking.startTimeStr,
+        };
+      },
+    );
+
+    if ("error" in result && result.error) {
+      returnValidationErrors(rescheduleCustomerSchema, {
+        _errors: [result.error],
+      });
+    }
+
+    revalidatePath("/meus-horarios");
+    revalidatePath("/painel");
+
+    return result;
   });
 
 const cancelCustomerSchema = z.object({

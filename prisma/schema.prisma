@@ -148,6 +148,7 @@ model Profile {
   blockedSlots  BlockedSlot[]
   customerNotes CustomerNote[]
   subscriptionPayments SubscriptionPayment[]
+  teamMembers          TeamMember[]
 
   @@index([statusAssinatura, expiraEm, vitrineAtiva])
   @@index([category])
@@ -194,12 +195,15 @@ model Booking {
   paymentMethod        PaymentMethod? @map("forma_pagamento")
   isOverbook           Boolean        @default(false) @map("is_encaixe")
   depositAmountInCents Int            @default(0) @map("sinal_valor_centavos")
+  teamMemberId         String?        @map("membro_id")
+  teamMember           TeamMember?    @relation(fields: [teamMemberId], references: [id], onDelete: SetNull)
   notes                String?        @map("observacoes")
   createdAt            DateTime       @default(now()) @map("created_at")
   updatedAt            DateTime       @updatedAt @map("updated_at")
 
   @@index([profileId, dateStr])
   @@index([customerWhatsapp, startTime])
+  @@index([teamMemberId, dateStr])
   @@map("bookings")
 }
 
@@ -230,6 +234,26 @@ model CustomerNote {
   @@unique([profileId, customerWhatsapp])
   @@index([profileId])
   @@map("customer_notes")
+}
+
+model TeamMember {
+  id          String    @id @default(uuid())
+  profileId   String    @map("profile_id")
+  profile     Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name        String    @map("nome")
+  isActive    Boolean   @default(true) @map("ativo")
+  workingDays Int[]     @default([1, 2, 3, 4, 5, 6]) @map("dias_trabalho")
+  openTime    String    @default("09:00") @map("horario_inicio")
+  closeTime   String    @default("18:00") @map("horario_fim")
+  lunchStart  String?   @map("almoco_inicio")
+  lunchEnd    String?   @map("almoco_fim")
+  sortOrder   Int       @default(0) @map("ordem")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  bookings    Booking[]
+
+  @@index([profileId, isActive])
+  @@map("membros_equipe")
 }
 
 model SubscriptionPayment {

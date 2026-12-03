@@ -79,6 +79,8 @@ export interface AgendaBooking {
   isOverbook: boolean;
   notes: string | null;
   depositAmountInCents: number;
+  teamMemberId: string | null;
+  teamMember: { name: string } | null;
 }
 
 export interface AgendaBlockedSlot {
@@ -107,6 +109,7 @@ interface AgendaTimelineTabProps {
   bookings: AgendaBooking[];
   blockedSlots: AgendaBlockedSlot[];
   services: AgendaService[];
+  teamMembers: { id: string; name: string }[];
 }
 
 export function AgendaTimelineTab({
@@ -117,6 +120,7 @@ export function AgendaTimelineTab({
   bookings,
   blockedSlots,
   services,
+  teamMembers,
 }: AgendaTimelineTabProps) {
   const router = useRouter();
   const todayStr = getTodaySaoPauloDateStr();
@@ -137,6 +141,7 @@ export function AgendaTimelineTab({
   );
   const [manualNotes, setManualNotes] = useState("");
   const [confirmOverbook, setConfirmOverbook] = useState(false);
+  const [manualMemberId, setManualMemberId] = useState(teamMembers[0]?.id ?? "");
 
   // Block modal state
   const [blockFullDay, setBlockFullDay] = useState(false);
@@ -239,12 +244,19 @@ export function AgendaTimelineTab({
     if (!manualTime || manualDurationTotal <= 0) return false;
     const candStart = timeToMinutes(manualTime);
     const candEnd = candStart + manualDurationTotal;
-    return activeDayBookings.some((b) => {
-      const bStart = timeToMinutes(b.startTimeStr);
-      const bEnd = bStart + b.totalDurationMinutes;
-      return candStart < bEnd && candEnd > bStart;
-    });
-  }, [manualTime, manualDurationTotal, activeDayBookings]);
+    return activeDayBookings
+      .filter(
+        (b) =>
+          !manualMemberId ||
+          b.teamMemberId === null ||
+          b.teamMemberId === manualMemberId,
+      )
+      .some((b) => {
+        const bStart = timeToMinutes(b.startTimeStr);
+        const bEnd = bStart + b.totalDurationMinutes;
+        return candStart < bEnd && candEnd > bStart;
+      });
+  }, [manualTime, manualDurationTotal, activeDayBookings, manualMemberId]);
 
   function handleCopyFreeSlots() {
     const minDuration =
@@ -308,6 +320,7 @@ export function AgendaTimelineTab({
       serviceIds: manualServiceIds,
       notes: manualNotes,
       confirmOverbook,
+      teamMemberId: manualMemberId || undefined,
     });
   }
 
@@ -579,6 +592,14 @@ export function AgendaTimelineTab({
                                     ? "Via Plataforma"
                                     : "Manual"}
                                 </Badge>
+                                {booking.teamMember && (
+                                  <Badge
+                                    variant="outline"
+                                    className="border-primary/40 text-[11px] text-primary"
+                                  >
+                                    com {booking.teamMember.name}
+                                  </Badge>
+                                )}
                                 {booking.paymentStatus === "pago" && (
                                   <Badge className="bg-primary text-primary-foreground text-[11px]">
                                     Pago •{" "}
@@ -836,6 +857,27 @@ export function AgendaTimelineTab({
                 />
               </div>
             </div>
+
+            {teamMembers.length > 0 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="manualMember">Profissional</Label>
+                <select
+                  id="manualMember"
+                  value={manualMemberId}
+                  onChange={(e) => {
+                    setManualMemberId(e.target.value);
+                    setConfirmOverbook(false);
+                  }}
+                  className="border-input bg-card focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 text-sm outline-none focus-visible:ring-[3px]"
+                >
+                  {teamMembers.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <Label htmlFor="manualTime">Horário de Início</Label>

@@ -114,6 +114,14 @@ export function ClientSideMenu() {
               Para profissionais
             </p>
             <SideMenuLink item={PROFESSIONAL_MENU_ITEM} pathname={pathname} />
+            <SheetClose asChild>
+              <Link
+                href="/para-profissionais"
+                className="block rounded-xl px-2 py-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                Conheça o Hora Certa para profissionais
+              </Link>
+            </SheetClose>
           </div>
         </nav>
       </SheetContent>

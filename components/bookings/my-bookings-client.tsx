@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import {
+  CalendarClock,
   CalendarDays,
   Clock,
   MapPin,
@@ -49,6 +50,7 @@ interface CustomerBookingItem {
   customerName: string;
   customerWhatsapp: string;
   depositAmountInCents: number;
+  teamMember: { name: string } | null;
   profile: {
     id: string;
     studioName: string;
@@ -229,7 +231,10 @@ function CustomerBookingCard({
         <p className="text-base font-bold text-foreground">
           {booking.profile.studioName}
         </p>
-        <p className="text-base text-foreground">{booking.servicesSummary}</p>
+        <p className="text-base text-foreground">
+          {booking.servicesSummary}
+          {booking.teamMember ? ` • com ${booking.teamMember.name}` : ""}
+        </p>
         <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
           <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
           <span>{fullAddress}</span>
@@ -244,7 +249,7 @@ function CustomerBookingCard({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <Button
           asChild
           variant="outline"
@@ -263,6 +268,21 @@ function CustomerBookingCard({
             <span>Falar no WhatsApp</span>
           </a>
         </Button>
+
+        {canCancel && (
+          <Button
+            asChild
+            size="lg"
+            className="h-12 rounded-xl text-base font-bold"
+          >
+            <Link
+              href={`/meus-horarios/remarcar/${booking.id}?whatsapp=${booking.customerWhatsapp}`}
+            >
+              <CalendarClock className="size-5" />
+              <span>Trocar horário</span>
+            </Link>
+          </Button>
+        )}
 
         {canCancel && (
           <AlertDialog>

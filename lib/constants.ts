@@ -1,4 +1,6 @@
 export const APP_NAME = "Hora Certa";
+export const ANY_TEAM_MEMBER = "any";
+
 export const APP_SLOGAN = "Sua agenda organizada, seu cliente no horário";
 
 export const BUSINESS_FIELD_QUESTION = "Qual é o seu ramo ou especialidade?";
