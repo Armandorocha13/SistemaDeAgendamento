@@ -4,41 +4,50 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f6f3ec;
-  --foreground: #122a2e;
+  --background: #f5f9f4;
+  --foreground: #37352f;
   --card: #ffffff;
-  --card-foreground: #122a2e;
+  --card-foreground: #37352f;
   --popover: #ffffff;
-  --popover-foreground: #122a2e;
-  --primary: #0e6f7f;
+  --popover-foreground: #37352f;
+  --primary: #2e7d5b;
   --primary-foreground: #ffffff;
-  --secondary: #efeae0;
-  --secondary-foreground: #122a2e;
-  --muted: #efeae0;
-  --muted-foreground: #5b6b6e;
-  --accent: #e3f0f1;
-  --accent-foreground: #0e4a55;
-  --destructive: #c8372d;
+  --secondary: #edf3ec;
+  --secondary-foreground: #37352f;
+  --muted: #edf3ec;
+  --muted-foreground: #6b6a65;
+  --accent: #e6f1eb;
+  --accent-foreground: #256b4c;
+  --destructive: #c2412d;
   --destructive-foreground: #ffffff;
-  --border: #e4ddd0;
-  --input: #d3c9b8;
-  --ring: #0e6f7f;
+  --border: #dfe8dc;
+  --input: #cbd9c7;
+  --ring: #2e7d5b;
 
-  --brand-tile: #0e4a55;
-  --brand-highlight: #ff9478;
+  --brand-tile: #1f5c41;
+  --brand-highlight: #b5d98c;
 
-  --sage: #0e6f7f;
-  --sage-soft: #8fbcc2;
-  --sage-surface: #e3f0f1;
-  --sage-text: #0e4a55;
+  --sage: #2e7d5b;
+  --sage-soft: #8cc5a6;
+  --sage-surface: #e6f1eb;
+  --sage-text: #256b4c;
 
-  --amber: #6b8afd;
-  --amber-surface: #eef2ff;
-  --amber-text: #3b3f99;
+  --amber: #6aaecb;
+  --amber-surface: #e3f1f8;
+  --amber-text: #1f5a73;
 
-  --coral: #c8372d;
-  --coral-surface: #fbe5e2;
-  --coral-text: #8f1f17;
+  --coral: #c2412d;
+  --coral-surface: #fbe6e1;
+  --coral-text: #8f2a1b;
+
+  --scene-lime: #b5d98c;
+  --scene-mint: #8cc5a6;
+  --scene-sky: #c6e4f1;
+  --scene-cream: #eef5e2;
+  --skin-1: #f2d3b8;
+  --skin-2: #d9a77f;
+  --skin-3: #a8714a;
+  --skin-4: #6e4528;
 
   --radius: 0.75rem;
 }
@@ -66,6 +75,15 @@
 
   --color-brand-tile: var(--brand-tile);
   --color-brand-highlight: var(--brand-highlight);
+
+  --color-scene-lime: var(--scene-lime);
+  --color-scene-mint: var(--scene-mint);
+  --color-scene-sky: var(--scene-sky);
+  --color-scene-cream: var(--scene-cream);
+  --color-skin-1: var(--skin-1);
+  --color-skin-2: var(--skin-2);
+  --color-skin-3: var(--skin-3);
+  --color-skin-4: var(--skin-4);
 
   --color-sage: var(--sage);
   --color-sage-soft: var(--sage-soft);

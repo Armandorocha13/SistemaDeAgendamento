@@ -11,7 +11,7 @@ import {
   Users,
   UsersRound,
 } from "lucide-react";
-import { BrandMark } from "@/components/layout/brand-mark";
+import { CrowdHero } from "./crowd-hero";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format";
@@ -142,29 +142,7 @@ export function ProfessionalsLanding({
 }) {
   return (
     <div className="mx-auto max-w-5xl space-y-16 pb-8">
-      <section className="relative overflow-hidden rounded-3xl bg-brand-tile px-6 py-10 text-primary-foreground shadow-md sm:px-12 sm:py-16">
-        <BrandMark className="pointer-events-none absolute -right-12 -bottom-12 size-56 -rotate-12 opacity-10 sm:size-80" />
-        <div className="relative max-w-2xl space-y-6">
-          <p className="inline-flex items-center gap-2 rounded-full bg-primary-foreground/10 px-3.5 py-1.5 text-sm font-semibold">
-            <span className="size-2 rounded-full bg-brand-highlight" />
-            Para quem atende com hora marcada
-          </p>
-          <h1 className="text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">
-            Sua agenda cheia,{" "}
-            <span className="text-brand-highlight">
-              sem trocar mensagem o dia todo
-            </span>
-          </h1>
-          <p className="text-base text-primary-foreground/85 sm:text-lg">
-            Seus clientes escolhem o serviço, o dia e o horário sozinhos pelo seu
-            link. Você recebe tudo organizado na agenda.
-          </p>
-          <SignupButtons />
-          <p className="text-sm text-primary-foreground/75">
-            7 dias grátis • sem cartão • sem fidelidade
-          </p>
-        </div>
-      </section>
+      <CrowdHero />
 
       <section className="space-y-6">
         <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">

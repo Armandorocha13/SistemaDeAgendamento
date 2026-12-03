@@ -46,7 +46,7 @@ export async function getAdminDashboardData(userId: string) {
         adminName: "Administração Hora Certa",
         adminWhatsapp: "11999990000",
         adminPixKey: "pagamentos@horacerta.app",
-        monthlyPriceInCents: 4990,
+        monthlyPriceInCents: 1499,
         updatedAt: new Date(),
       },
     };

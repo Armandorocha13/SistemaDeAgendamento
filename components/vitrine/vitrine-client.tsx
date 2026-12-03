@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { HowItWorks } from "./how-it-works";
 import { QuickActions } from "./quick-actions";
-import { BrandMark } from "@/components/layout/brand-mark";
+import { CrowdScene } from "@/components/shared/crowd-scene";
 
 interface ShowcaseService {
   id: string;
@@ -71,55 +71,51 @@ export function VitrineClient({
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <section className="relative overflow-hidden rounded-3xl bg-brand-tile px-5 py-8 text-primary-foreground shadow-md sm:px-10 sm:py-12">
-        <BrandMark className="pointer-events-none absolute -right-10 -bottom-10 size-48 -rotate-12 opacity-10 sm:size-64" />
+      <CrowdScene ariaLabelledBy="vitrine-title" isCompact>
+        <p className="inline-flex items-center gap-2 rounded-full border bg-card/80 px-3.5 py-1.5 text-sm font-semibold text-muted-foreground backdrop-blur">
+          <span className="size-2 rounded-full bg-primary" />
+          Sem baixar aplicativo
+        </p>
+        <h1
+          id="vitrine-title"
+          className="mt-4 text-3xl leading-tight font-extrabold tracking-tight text-foreground sm:text-5xl"
+        >
+          Agende seu horário{" "}
+          <span className="text-primary">sem complicação</span>
+        </h1>
+        <p className="mx-auto mt-3 max-w-xl text-base text-muted-foreground sm:text-lg">
+          Encontre o lugar, escolha o serviço e o horário. Leva menos de 1
+          minuto.
+        </p>
 
-        <div className="relative space-y-6">
-          <p className="inline-flex items-center gap-2 rounded-full bg-primary-foreground/10 px-3.5 py-1.5 text-sm font-semibold">
-            <span className="size-2 rounded-full bg-brand-highlight" />
-            Sem baixar aplicativo
-          </p>
-
-          <div className="space-y-3">
-            <h1 className="text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">
-              Agende seu horário{" "}
-              <span className="text-brand-highlight">sem complicação</span>
-            </h1>
-            <p className="max-w-xl text-base text-primary-foreground/80 sm:text-lg">
-              Encontre o lugar, escolha o serviço e o horário. Leva menos de 1
-              minuto.
-            </p>
-          </div>
-
-          <div className="relative">
-            <Label htmlFor="vitrineSearch" className="sr-only">
-              Buscar por serviço
-            </Label>
-            <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              ref={searchInputRef}
-              id="vitrineSearch"
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por serviço"
-              className="h-14 rounded-2xl border-0 bg-card pr-12 pl-12 text-base text-foreground shadow-lg md:text-base [&::-webkit-search-cancel-button]:hidden"
-            />
-            {search && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setSearch("")}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-xl text-muted-foreground"
-                aria-label="Limpar busca"
-              >
-                <X className="size-5" />
-              </Button>
-            )}
-          </div>
+        <div className="relative mx-auto mt-6 max-w-xl">
+          <Label htmlFor="vitrineSearch" className="sr-only">
+            Buscar por serviço
+          </Label>
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            ref={searchInputRef}
+            id="vitrineSearch"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por serviço"
+            className="h-14 rounded-2xl border-2 bg-card pr-12 pl-12 text-base text-foreground shadow-lg md:text-base [&::-webkit-search-cancel-button]:hidden"
+          />
+          {search && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setSearch("")}
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-xl text-muted-foreground"
+              aria-label="Limpar busca"
+            >
+              <X className="size-5" />
+            </Button>
+          )}
         </div>
-      </section>
+      </CrowdScene>
 
       {isSearching ? (
         <section className="space-y-4" aria-live="polite">
