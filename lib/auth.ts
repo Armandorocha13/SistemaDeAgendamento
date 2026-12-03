@@ -1,27 +1,43 @@
-// lib/auth.ts
-const mockUser = {
-  id: "user-123",
-  name: "Cliente Teste",
-  email: "cliente.teste@example.com",
-  emailVerified: true,
-  image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop",
-};
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
+import { headers } from "next/headers";
+import { prisma, withRlsContext } from "./prisma";
 
-export const auth = {
-  api: {
-    async getSession(options?: any) {
-      return {
-        user: mockUser,
-        session: {
-          id: "sess-123",
-          expiresAt: new Date(Date.now() + 86400000),
-          token: "sess-token",
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          userId: "user-123",
-        }
-      };
-    }
+export const auth = betterAuth({
+  database: prismaAdapter(prisma, {
+    provider: "postgresql",
+  }),
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 6,
+  },
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  plugins: [nextCookies()],
+});
+
+export async function getSessionAndProfile() {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    return { session: null, user: null, profile: null };
   }
-} as any;
 
+  const profile = await withRlsContext(
+    { userId: session.user.id, role: "profissional" },
+    async (tx) => {
+      return tx.profile.findUnique({
+        where: { userId: session.user.id },
+      });
+    },
+  );
+
+  return {
+    session,
+    user: session.user,
+    profile,
+  };
+}

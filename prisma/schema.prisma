@@ -1,57 +1,49 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider   = "prisma-client-js"
   engineType = "library"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
-model Barbershop {
-  id          String              @id @default(uuid())
-  name        String
-  address     String
-  description String
-  imageUrl    String
-  phones      String
-  services    BarbershopService[]
-  bookings    Booking[]
+enum UserRole {
+  admin
+  profissional
 }
 
-model BarbershopService {
-  id           String     @id @default(uuid())
-  name         String
-  description  String
-  imageUrl     String
-  priceInCents Int
-  durationInMinutes Int   @default(60)
-  barbershopId String
-  barbershop   Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
-  bookings     Booking[]
-  deletedAt    DateTime?
+enum DepositType {
+  percentual
+  valor_fixo
 }
 
-model Booking {
-  id             String            @id @default(uuid())
-  stripeChargeId String?
-  barbershopId   String
-  barbershop     Barbershop        @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
-  serviceId      String
-  service        BarbershopService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  userId         String
-  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date           DateTime
-  cancelledAt    DateTime?
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
-  googleEventId  String?
-  customerPhone  String?
+enum SubscriptionStatus {
+  teste
+  ativo
+  vencido
+}
+
+enum BookingOrigin {
+  plataforma
+  manual
+}
+
+enum BookingStatus {
+  pendente
+  confirmado
+  concluido
+  cancelado
+}
+
+enum PaymentStatus {
+  pendente
+  pago
+}
+
+enum PaymentMethod {
+  pix
+  dinheiro
+  cartao
 }
 
 model User {
@@ -60,12 +52,11 @@ model User {
   email         String
   emailVerified Boolean   @default(false)
   image         String?
-  profession    String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
-  bookings      Booking[]
+  profile       Profile?
 
   @@unique([email])
   @@map("user")
@@ -117,4 +108,152 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Profile {
+  id                  String             @id @default(uuid())
+  userId              String             @unique @map("user_id")
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role                UserRole           @default(profissional)
+  statusAssinatura    SubscriptionStatus @default(teste) @map("status_assinatura")
+  expiraEm            DateTime           @map("expira_em")
+  fullName            String             @map("nome_responsavel")
+  studioName          String             @map("nome_espaco")
+  category            String             @map("categoria")
+  bio                 String             @default("") @map("descricao")
+  avatarUrl           String?            @map("foto_url")
+  whatsapp            String
+  email               String
+  address             String             @default("") @map("endereco")
+  neighborhood        String             @default("") @map("bairro")
+  city                String             @default("") @map("cidade")
+  pixKey              String?            @map("chave_pix")
+  vitrineAtiva        Boolean            @default(true) @map("vitrine_ativa")
+  autoBlockEnabled    Boolean            @default(false) @map("bloqueio_automatico")
+  workingDays         Int[]              @default([1, 2, 3, 4, 5, 6]) @map("dias_trabalho")
+  openTime            String             @default("09:00") @map("horario_abertura")
+  closeTime           String             @default("19:00") @map("horario_fechamento")
+  lunchStart          String?            @default("12:00") @map("almoco_inicio")
+  lunchEnd            String?            @default("13:00") @map("almoco_fim")
+  slotIntervalMinutes Int                @default(30) @map("intervalo_grade_minutos")
+  depositEnabled      Boolean            @default(false) @map("sinal_ativo")
+  depositType         DepositType        @default(percentual) @map("sinal_tipo")
+  depositValue        Int                @default(30) @map("sinal_valor")
+  depositNote         String?            @map("sinal_observacao")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+
+  services      Service[]
+  bookings      Booking[]
+  blockedSlots  BlockedSlot[]
+  customerNotes CustomerNote[]
+  subscriptionPayments SubscriptionPayment[]
+
+  @@index([statusAssinatura, expiraEm, vitrineAtiva])
+  @@index([category])
+  @@map("profiles")
+}
+
+model Service {
+  id              String   @id @default(uuid())
+  profileId       String   @map("profile_id")
+  profile         Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name            String   @map("nome")
+  description     String?  @map("descricao")
+  priceInCents    Int      @map("preco_centavos")
+  durationMinutes Int      @map("duracao_minutos")
+  cleanupMinutes  Int      @default(0) @map("higienizacao_minutos")
+  isActive        Boolean  @default(true) @map("ativo")
+  showInShowcase  Boolean  @default(true) @map("exibir_vitrine")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([profileId, isActive, showInShowcase])
+  @@map("services")
+}
+
+model Booking {
+  id                   String         @id @default(uuid())
+  profileId            String         @map("profile_id")
+  profile              Profile        @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  customerName         String         @map("cliente_nome")
+  customerWhatsapp     String         @map("cliente_whatsapp")
+  dateStr              String         @map("data_iso")
+  startTimeStr         String         @map("hora_inicio")
+  endTimeStr           String         @map("hora_fim")
+  startTime            DateTime       @map("inicio_em")
+  endTime              DateTime       @map("fim_em")
+  totalDurationMinutes Int            @map("duracao_total_minutos")
+  cleanupMinutes       Int            @default(0) @map("higienizacao_minutos")
+  totalPriceInCents    Int            @map("valor_total_centavos")
+  servicesSummary      String         @map("resumo_servicos")
+  serviceIds           String[]       @default([]) @map("servico_ids")
+  origin               BookingOrigin  @default(plataforma) @map("origem")
+  status               BookingStatus  @default(pendente)
+  paymentStatus        PaymentStatus  @default(pendente) @map("status_pagamento")
+  paymentMethod        PaymentMethod? @map("forma_pagamento")
+  isOverbook           Boolean        @default(false) @map("is_encaixe")
+  depositAmountInCents Int            @default(0) @map("sinal_valor_centavos")
+  notes                String?        @map("observacoes")
+  createdAt            DateTime       @default(now()) @map("created_at")
+  updatedAt            DateTime       @updatedAt @map("updated_at")
+
+  @@index([profileId, dateStr])
+  @@index([customerWhatsapp, startTime])
+  @@map("bookings")
+}
+
+model BlockedSlot {
+  id           String   @id @default(uuid())
+  profileId    String   @map("profile_id")
+  profile      Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  dateStr      String   @map("data_iso")
+  isFullDay    Boolean  @default(false) @map("dia_inteiro")
+  startTimeStr String?  @map("hora_inicio")
+  endTimeStr   String?  @map("hora_fim")
+  reason       String?  @map("motivo")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([profileId, dateStr])
+  @@map("blocked_slots")
+}
+
+model CustomerNote {
+  id               String   @id @default(uuid())
+  profileId        String   @map("profile_id")
+  profile          Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  customerWhatsapp String   @map("cliente_whatsapp")
+  customerName     String?  @map("cliente_nome")
+  technicalNotes   String   @default("") @map("observacoes_tecnicas")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@unique([profileId, customerWhatsapp])
+  @@index([profileId])
+  @@map("customer_notes")
+}
+
+model SubscriptionPayment {
+  id               String   @id @default(uuid())
+  profileId        String   @map("profile_id")
+  profile          Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  amountInCents    Int      @map("valor_centavos")
+  paidAt           DateTime @default(now()) @map("pago_em")
+  validUntil       DateTime @map("valido_ate")
+  note             String?  @map("observacao")
+  recordedByUserId String?  @map("registrado_por")
+
+  @@index([profileId, paidAt])
+  @@index([paidAt])
+  @@map("pagamentos_assinatura")
+}
+
+model PlatformSettings {
+  id                  String   @id @default("default")
+  adminName           String   @default("Administração Hora Certa") @map("admin_name")
+  adminWhatsapp       String   @default("11999990000") @map("admin_whatsapp")
+  adminPixKey         String   @default("pagamentos@horacerta.app") @map("admin_pix_key")
+  monthlyPriceInCents Int      @default(4990) @map("valor_mensal_centavos")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_settings")
 }

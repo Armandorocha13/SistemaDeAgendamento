@@ -1,0 +1,138 @@
+import Link from "next/link";
+import { CalendarCheck, CheckCircle2, MessageCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  buildWhatsappUrl,
+  formatCurrency,
+  formatDateLong,
+  formatDuration,
+  normalizeWhatsapp,
+} from "@/lib/format";
+import { BookingSummary } from "./booking-summary";
+import { DepositNotice } from "./deposit-notice";
+import {
+  formatProfessionalAddress,
+  type BookingProfessional,
+  type ConfirmedBooking,
+} from "./booking-types";
+
+interface BookingSuccessProps {
+  professional: BookingProfessional;
+  booking: ConfirmedBooking;
+}
+
+export function BookingSuccess({ professional, booking }: BookingSuccessProps) {
+  const dateLabel = formatDateLong(booking.dateStr);
+  const hasDeposit = booking.depositAmountInCents > 0;
+
+  const whatsappMessage = [
+    `Olá, ${professional.studioName}! Acabei de marcar um horário pelo Hora Certa.`,
+    "",
+    `*Nome:* ${booking.customerName}`,
+    `*Serviço:* ${booking.servicesSummary}`,
+    `*Dia:* ${dateLabel}`,
+    `*Horário:* ${booking.startTimeStr} às ${booking.endTimeStr}`,
+    `*Valor:* ${formatCurrency(booking.totalPriceInCents)}`,
+    ...(hasDeposit
+      ? [
+          `*Sinal:* ${formatCurrency(booking.depositAmountInCents)} (vou enviar o comprovante do Pix)`,
+        ]
+      : []),
+  ].join("\n");
+
+  const myBookingsHref = `/meus-horarios?whatsapp=${encodeURIComponent(
+    normalizeWhatsapp(booking.customerWhatsapp),
+  )}`;
+
+  return (
+    <div className="mx-auto max-w-xl space-y-5 animate-in fade-in zoom-in-95">
+      <div className="space-y-3 pt-4 text-center">
+        <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md">
+          <CheckCircle2 className="size-11" />
+        </div>
+        <p className="mx-auto inline-flex rounded-full bg-sage-surface px-5 py-2 text-xl font-extrabold text-sage-text">
+          Horário Reservado!
+        </p>
+        <p className="text-base text-muted-foreground">
+          Seu horário já está na agenda de{" "}
+          <strong className="text-foreground">{professional.studioName}</strong>.
+        </p>
+      </div>
+
+      <Card className="rounded-2xl py-0 shadow-xs">
+        <CardContent className="space-y-4 p-4 sm:p-5">
+          <BookingSummary
+            rows={[
+              { label: "Profissional", value: professional.studioName },
+              {
+                label: "Endereço",
+                value: formatProfessionalAddress(professional),
+              },
+              { label: "Serviço", value: booking.servicesSummary },
+              { label: "Dia", value: dateLabel },
+              {
+                label: "Horário",
+                value: `${booking.startTimeStr} às ${booking.endTimeStr} (${formatDuration(booking.totalDurationMinutes)})`,
+              },
+              {
+                label: "Valor total",
+                value: formatCurrency(booking.totalPriceInCents),
+                isHighlighted: true,
+              },
+            ]}
+          />
+
+          {hasDeposit && (
+            <DepositNotice
+              title="Falta só o sinal para garantir seu horário"
+              depositAmountInCents={booking.depositAmountInCents}
+              pixKey={professional.pixKey}
+              depositNote={professional.depositNote}
+            />
+          )}
+
+          <Button
+            asChild
+            size="lg"
+            className="h-14 w-full rounded-xl text-base font-bold"
+          >
+            <a
+              href={buildWhatsappUrl(professional.whatsapp, whatsappMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle className="size-5" />
+              <span>
+                {hasDeposit
+                  ? "Enviar comprovante no WhatsApp"
+                  : "Avisar o profissional no WhatsApp"}
+              </span>
+            </a>
+          </Button>
+        </CardContent>
+      </Card>
+
+      <div className="flex items-start gap-3 rounded-2xl border bg-accent p-4 text-accent-foreground">
+        <CalendarCheck className="mt-0.5 size-5 shrink-0" />
+        <div className="space-y-2">
+          <p className="text-base font-semibold">
+            Precisa ver ou cancelar depois? Abra o Menu no topo, toque em
+            &quot;Meus horários agendados&quot; e use seu WhatsApp.
+          </p>
+          <Button
+            asChild
+            variant="outline"
+            className="h-11 rounded-xl font-semibold"
+          >
+            <Link href={myBookingsHref}>Ver meus horários agora</Link>
+          </Button>
+        </div>
+      </div>
+
+      <Button asChild variant="ghost" className="h-11 w-full text-base">
+        <Link href="/">Voltar ao início</Link>
+      </Button>
+    </div>
+  );
+}

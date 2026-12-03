@@ -1,62 +1,10 @@
-import Cabecalho from "@/components/cabecalho";
-import TelaIntro from "@/components/tela-intro";
-import {
-  ContainerPagina,
-  ConteudoSecao,
-  TituloSecao,
-} from "@/components/ui/page";
-import Rodape from "@/components/rodape";
-import { obterBarbeariaPrincipal } from "@/data/barbearias";
-import ItemServico from "@/components/item-servico";
-import { notFound } from "next/navigation";
-import PesquisaRapida from "@/components/pesquisa-rapida";
-import BannerCarrossel from "@/components/banner-carrossel";
-import Link from "next/link";
+import { getPublicShowcaseProfessionals } from "@/data/public";
+import { VitrineClient } from "@/components/vitrine/vitrine-client";
 
-export default async function Home() {
-  const barbershop = await obterBarbeariaPrincipal();
+export const dynamic = "force-dynamic";
 
-  if (!barbershop) {
-    return notFound();
-  }
+export default async function HomePage() {
+  const professionals = await getPublicShowcaseProfessionals();
 
-  return (
-    <div>
-      <TelaIntro />
-      <Cabecalho />
-      <ContainerPagina>
-        <PesquisaRapida />
-
-        <BannerCarrossel />
-
-
-        {/* Serviços (Substituindo listas de barbearias) */}
-        <ConteudoSecao id="servicos">
-          <div className="flex items-center justify-between">
-            <TituloSecao>Serviços Disponíveis</TituloSecao>
-            <Link href="/barbearias" className="text-xs font-bold text-primary hover:underline">Ver todos</Link>
-          </div>
-          <div className="flex flex-col gap-3">
-            {barbershop.services.slice(0, 5).map((service) => (
-              <ItemServico
-                key={service.id}
-                service={service}
-                barbershop={barbershop}
-              />
-            ))}
-          </div>
-        </ConteudoSecao>
-
-        {/* Sobre Mim (Mantendo simples, mas opcional se o usuário reclamar) */}
-        <ConteudoSecao>
-          <TituloSecao>Sobre Mim</TituloSecao>
-          <div className="bg-card p-4 rounded-xl border border-secondary shadow-sm">
-            <p className="text-sm text-muted-foreground">{barbershop.description}</p>
-          </div>
-        </ConteudoSecao>
-
-      </ContainerPagina>
-      <Rodape />
-    </div>
-  );
+  return <VitrineClient professionals={professionals} />;
 }

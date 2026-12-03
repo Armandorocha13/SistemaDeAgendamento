@@ -1,3 +1,4 @@
-// app/api/auth/[...all]/route.ts
-export const GET = async () => new Response("OK");
-export const POST = async () => new Response("OK");
+import { auth } from "@/lib/auth";
+import { toNextJsHandler } from "better-auth/next-js";
+
+export const { GET, POST } = toNextJsHandler(auth);

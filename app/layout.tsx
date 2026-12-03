@@ -1,56 +1,52 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Playfair_Display, Josefin_Sans, Prata } from "next/font/google";
-import localFont from "next/font/local";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { TanstackQueryProvider } from "@/providers/tanstack-query";
+import { AppNavigation } from "@/components/layout/app-navigation";
+import { getSessionAndProfile } from "@/lib/auth";
+import { APP_NAME, APP_SLOGAN } from "@/lib/constants";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta-sans",
   subsets: ["latin"],
 });
 
-const prata = Prata({
-  variable: "--font-prata",
-  subsets: ["latin"],
-  weight: ["400"],
-});
-
-const playfairDisplay = Playfair_Display({
-  variable: "--font-playfair-display",
-  subsets: ["latin"],
-});
-
-const josefinSans = Josefin_Sans({
-  variable: "--font-josefin-sans",
-  subsets: ["latin"],
-});
-
-const ananda = localFont({
-  src: "../public/fonts/ananda.ttf",
-  variable: "--font-ananda",
-});
-
-// Metadados da aplicação
 export const metadata: Metadata = {
-  title: "Aparatus — Agendamentos de Barbearia",
-  description: "Reserve serviços de barbearia com facilidade e rapidez.",
+  title: `${APP_NAME} — ${APP_SLOGAN}`,
+  description:
+    "Agende seu horário online com qualquer profissional de hora marcada, sem complicação.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { profile } = await getSessionAndProfile();
+
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <body
-        className={`${plusJakartaSans.variable} ${prata.variable} ${playfairDisplay.variable} ${josefinSans.variable} ${ananda.variable} antialiased`}
+        className={`${plusJakartaSans.variable} min-h-screen bg-background text-foreground antialiased`}
         suppressHydrationWarning
       >
         <TanstackQueryProvider>
-          {children}
-          <Toaster />
+          <AppNavigation
+            userProfile={
+              profile
+                ? {
+                    role: profile.role,
+                    studioName: profile.studioName,
+                    fullName: profile.fullName,
+                  }
+                : null
+            }
+          />
+          <main className="mx-auto min-h-[calc(100vh-4rem)] w-full max-w-6xl px-4 pt-4 pb-24 md:px-6 md:pt-6 md:pb-12">
+            {children}
+          </main>
+          <Toaster position="top-center" richColors />
         </TanstackQueryProvider>
       </body>
     </html>
