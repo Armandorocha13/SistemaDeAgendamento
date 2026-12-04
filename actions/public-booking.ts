@@ -19,6 +19,11 @@ import {
   readBookingAccessToken,
 } from "@/lib/booking-access";
 import { getBookingOwnerById, getCustomerBookingsByIds } from "@/data/public";
+import {
+  RATE_LIMIT_MESSAGE,
+  consumeRateLimit,
+  getClientIp,
+} from "@/lib/rate-limit";
 import { computeDepositInCents } from "@/lib/deposit";
 import { ANY_TEAM_MEMBER } from "@/lib/constants";
 import {
@@ -111,6 +116,24 @@ export const createPublicBookingAction = actionClient
     if (normalizedWhatsapp.length < 10) {
       returnValidationErrors(createPublicBookingSchema, {
         customerWhatsapp: { _errors: ["Informe um WhatsApp válido com DDD."] },
+      });
+    }
+
+    const [isIpWithinLimit, isWhatsappWithinLimit] = await Promise.all([
+      consumeRateLimit({
+        key: `agendamento:ip:${await getClientIp()}`,
+        max: 30,
+        windowSeconds: 60 * 60,
+      }),
+      consumeRateLimit({
+        key: `agendamento:whatsapp:${normalizedWhatsapp}`,
+        max: 10,
+        windowSeconds: 60 * 60,
+      }),
+    ]);
+    if (!isIpWithinLimit || !isWhatsappWithinLimit) {
+      returnValidationErrors(createPublicBookingSchema, {
+        _errors: [RATE_LIMIT_MESSAGE],
       });
     }
 

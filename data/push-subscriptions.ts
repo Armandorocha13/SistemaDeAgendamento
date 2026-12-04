@@ -1,4 +1,6 @@
-import { prisma } from "@/lib/prisma";
+import { withRlsContext } from "@/lib/prisma";
+
+const SYSTEM_CONTEXT = { role: "sistema" } as const;
 
 export interface StoredPushSubscription {
   id: string;
@@ -10,10 +12,12 @@ export interface StoredPushSubscription {
 export async function getPushSubscriptionsByProfile(
   profileId: string,
 ): Promise<StoredPushSubscription[]> {
-  return prisma.pushSubscription.findMany({
-    where: { profileId },
-    select: { id: true, endpoint: true, p256dh: true, auth: true },
-  });
+  return withRlsContext(SYSTEM_CONTEXT, (tx) =>
+    tx.pushSubscription.findMany({
+      where: { profileId },
+      select: { id: true, endpoint: true, p256dh: true, auth: true },
+    }),
+  );
 }
 
 export async function upsertPushSubscription(params: {
@@ -23,23 +27,29 @@ export async function upsertPushSubscription(params: {
   auth: string;
 }) {
   const { profileId, endpoint, p256dh, auth } = params;
-  return prisma.pushSubscription.upsert({
-    where: { endpoint },
-    create: { profileId, endpoint, p256dh, auth },
-    update: { profileId, p256dh, auth },
-  });
+  return withRlsContext(SYSTEM_CONTEXT, (tx) =>
+    tx.pushSubscription.upsert({
+      where: { endpoint },
+      create: { profileId, endpoint, p256dh, auth },
+      update: { profileId, p256dh, auth },
+    }),
+  );
 }
 
 export async function deletePushSubscriptionByEndpoint(
   profileId: string,
   endpoint: string,
 ) {
-  return prisma.pushSubscription.deleteMany({
-    where: { profileId, endpoint },
-  });
+  return withRlsContext(SYSTEM_CONTEXT, (tx) =>
+    tx.pushSubscription.deleteMany({
+      where: { profileId, endpoint },
+    }),
+  );
 }
 
 export async function deletePushSubscriptionsByIds(ids: string[]) {
   if (!ids.length) return;
-  await prisma.pushSubscription.deleteMany({ where: { id: { in: ids } } });
+  await withRlsContext(SYSTEM_CONTEXT, (tx) =>
+    tx.pushSubscription.deleteMany({ where: { id: { in: ids } } }),
+  );
 }

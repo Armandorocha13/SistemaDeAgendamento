@@ -73,7 +73,11 @@ export function AuthPortal({
       });
 
       if (res.error) {
-        toast.error(res.error.message || "E-mail ou senha inválidos.");
+        toast.error(
+          res.error.status === 429
+            ? "Muitas tentativas seguidas. Aguarde um minuto e tente de novo."
+            : "E-mail ou senha inválidos.",
+        );
         return;
       }
 

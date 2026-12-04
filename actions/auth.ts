@@ -10,6 +10,11 @@ import { prisma, withRlsContext } from "@/lib/prisma";
 import { normalizeWhatsapp } from "@/lib/format";
 import { businessFieldSchema } from "@/lib/schemas";
 import { PASSWORD_MIN_LENGTH } from "@/lib/constants";
+import {
+  RATE_LIMIT_MESSAGE,
+  consumeRateLimit,
+  getClientIp,
+} from "@/lib/rate-limit";
 
 const registerSchema = z.object({
   fullName: z.string().min(2, "Informe seu nome completo."),
@@ -29,6 +34,15 @@ const registerSchema = z.object({
 export const registerProfessionalAction = actionClient
   .inputSchema(registerSchema)
   .action(async ({ parsedInput }) => {
+    const isWithinLimit = await consumeRateLimit({
+      key: `cadastro:ip:${await getClientIp()}`,
+      max: 3,
+      windowSeconds: 60 * 60,
+    });
+    if (!isWithinLimit) {
+      returnValidationErrors(registerSchema, { _errors: [RATE_LIMIT_MESSAGE] });
+    }
+
     const normalizedWhatsapp = normalizeWhatsapp(parsedInput.whatsapp);
     if (normalizedWhatsapp.length < 10) {
       returnValidationErrors(registerSchema, {
