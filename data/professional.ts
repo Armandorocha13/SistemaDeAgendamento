@@ -1,4 +1,5 @@
 import { withRlsContext } from "@/lib/prisma";
+import { buildBookingAccessPath } from "@/lib/booking-access";
 import {
   addDaysToDateStr,
   getTodaySaoPauloDateStr,
@@ -110,7 +111,10 @@ export async function getProfessionalDashboardData(params: {
       monthBookings,
       allBookingsForClients,
       customerNotes,
-      tomorrowBookings,
+      tomorrowBookings: tomorrowBookings.map((booking) => ({
+        ...booking,
+        customerLinkPath: buildBookingAccessPath(booking.id),
+      })),
       tomorrowDateStr,
       teamMembers,
     };

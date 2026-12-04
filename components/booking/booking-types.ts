@@ -47,6 +47,7 @@ export type BookingStepKey = "service" | "member" | "date" | "time" | "confirm";
 
 export interface ConfirmedBooking {
   bookingId: string;
+  accessToken: string;
   dateStr: string;
   startTimeStr: string;
   endTimeStr: string;

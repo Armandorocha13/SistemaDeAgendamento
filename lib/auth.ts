@@ -3,6 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { prisma, withRlsContext } from "./prisma";
+import { PASSWORD_MIN_LENGTH } from "./constants";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -10,7 +11,7 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    minPasswordLength: 6,
+    minPasswordLength: PASSWORD_MIN_LENGTH,
   },
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",

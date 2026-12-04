@@ -1,4 +1,5 @@
 export const APP_NAME = "Hora Certa";
+export const PASSWORD_MIN_LENGTH = 8;
 export const ANY_TEAM_MEMBER = "any";
 
 export const APP_SLOGAN = "Sua agenda organizada, seu cliente no horário";

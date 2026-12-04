@@ -84,34 +84,68 @@ export async function getPublicProfessionalById(profileId: string) {
   });
 }
 
-export async function getCustomerBookingsByWhatsapp(normalizedWhatsapp: string) {
+const customerBookingSelect = {
+  id: true,
+  dateStr: true,
+  startTimeStr: true,
+  endTimeStr: true,
+  servicesSummary: true,
+  totalPriceInCents: true,
+  status: true,
+  customerName: true,
+  depositAmountInCents: true,
+  profile: {
+    select: {
+      id: true,
+      studioName: true,
+      fullName: true,
+      category: true,
+      whatsapp: true,
+      address: true,
+      neighborhood: true,
+      city: true,
+      avatarUrl: true,
+    },
+  },
+  teamMember: { select: { name: true } },
+} as const;
+
+// Descobre de quem é o agendamento a partir do link secreto (já validado).
+export async function getBookingOwnerById(bookingId: string) {
+  return withRlsContext({ role: "anon" }, async (tx) => {
+    return tx.booking.findUnique({
+      where: { id: bookingId },
+      select: { id: true, customerWhatsapp: true },
+    });
+  });
+}
+
+export async function getCustomerBookingsByIds(bookingIds: string[]) {
+  if (bookingIds.length === 0) return [];
   const todayStr = getTodaySaoPauloDateStr();
 
+  return withRlsContext({ role: "anon" }, async (tx) => {
+    return tx.booking.findMany({
+      where: {
+        id: { in: bookingIds },
+        dateStr: { gte: todayStr },
+      },
+      select: customerBookingSelect,
+      orderBy: [{ dateStr: "asc" }, { startTimeStr: "asc" }],
+    });
+  });
+}
+
+export async function getCustomerBookingById(bookingId: string) {
+  const owner = await getBookingOwnerById(bookingId);
+  if (!owner) return null;
+
   return withRlsContext(
-    { role: "anon", customerWhatsapp: normalizedWhatsapp },
+    { role: "anon", customerWhatsapp: owner.customerWhatsapp },
     async (tx) => {
-      return tx.booking.findMany({
-        where: {
-          customerWhatsapp: normalizedWhatsapp,
-          dateStr: { gte: todayStr },
-        },
-        include: {
-          profile: {
-            select: {
-              id: true,
-              studioName: true,
-              fullName: true,
-              category: true,
-              whatsapp: true,
-              address: true,
-              neighborhood: true,
-              city: true,
-              avatarUrl: true,
-            },
-          },
-          teamMember: { select: { name: true } },
-        },
-        orderBy: [{ dateStr: "asc" }, { startTimeStr: "asc" }],
+      return tx.booking.findFirst({
+        where: { id: owner.id, customerWhatsapp: owner.customerWhatsapp },
+        select: customerBookingSelect,
       });
     },
   );
@@ -167,19 +201,18 @@ export function toBookingProfessional(professional: PublicProfessional) {
   };
 }
 
-export async function getCustomerBookingForReschedule(
-  bookingId: string,
-  normalizedWhatsapp: string,
-) {
+export async function getCustomerBookingForReschedule(bookingId: string) {
+  const owner = await getBookingOwnerById(bookingId);
+  if (!owner) return null;
   const todayStr = getTodaySaoPauloDateStr();
 
   return withRlsContext(
-    { role: "anon", customerWhatsapp: normalizedWhatsapp },
+    { role: "anon", customerWhatsapp: owner.customerWhatsapp },
     async (tx) => {
       return tx.booking.findFirst({
         where: {
-          id: bookingId,
-          customerWhatsapp: normalizedWhatsapp,
+          id: owner.id,
+          customerWhatsapp: owner.customerWhatsapp,
           status: { in: ["pendente", "confirmado"] },
           dateStr: { gte: todayStr },
         },
@@ -193,7 +226,6 @@ export async function getCustomerBookingForReschedule(
           totalDurationMinutes: true,
           cleanupMinutes: true,
           customerName: true,
-          customerWhatsapp: true,
           teamMemberId: true,
           teamMember: { select: { name: true } },
         },

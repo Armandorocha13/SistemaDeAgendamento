@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { PASSWORD_MIN_LENGTH } from "@/lib/constants";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const MIN_PASSWORD_LENGTH = 8;
 
 export function ChangePasswordCard() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -25,8 +25,8 @@ export function ChangePasswordCard() {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      toast.error(`A nova senha precisa ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+    if (newPassword.length < PASSWORD_MIN_LENGTH) {
+      toast.error(`A nova senha precisa ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -93,7 +93,7 @@ export function ChangePasswordCard() {
               id="newPassword"
               type="password"
               required
-              minLength={MIN_PASSWORD_LENGTH}
+              minLength={PASSWORD_MIN_LENGTH}
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}

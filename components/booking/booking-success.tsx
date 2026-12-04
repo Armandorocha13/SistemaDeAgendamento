@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
-import { CalendarCheck, CheckCircle2, MessageCircle } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Copy, MessageCircle } from "lucide-react";
+import { toast } from "sonner";
+import { useAppOrigin } from "@/hooks/use-app-origin";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -7,7 +11,6 @@ import {
   formatCurrency,
   formatDateLong,
   formatDuration,
-  normalizeWhatsapp,
 } from "@/lib/format";
 import { BookingSummary } from "./booking-summary";
 import { DepositNotice } from "./deposit-notice";
@@ -42,9 +45,18 @@ export function BookingSuccess({ professional, booking }: BookingSuccessProps) {
       : []),
   ].join("\n");
 
-  const myBookingsHref = `/meus-horarios?whatsapp=${encodeURIComponent(
-    normalizeWhatsapp(booking.customerWhatsapp),
-  )}`;
+  const origin = useAppOrigin();
+  const myBookingPath = `/meus-horarios/${booking.accessToken}`;
+  const myBookingUrl = `${origin}${myBookingPath}`;
+
+  async function copyMyBookingLink() {
+    try {
+      await navigator.clipboard.writeText(myBookingUrl);
+      toast.success("Link copiado! Guarde-o para ver ou trocar seu horário.");
+    } catch {
+      toast.error("Não deu para copiar. Toque em \"Ver meu horário\" e salve a página.");
+    }
+  }
 
   return (
     <div className="mx-auto max-w-xl space-y-5 animate-in fade-in zoom-in-95">
@@ -121,16 +133,28 @@ export function BookingSuccess({ professional, booking }: BookingSuccessProps) {
         <CalendarCheck className="mt-0.5 size-5 shrink-0" />
         <div className="space-y-2">
           <p className="text-base font-semibold">
-            Precisa ver ou cancelar depois? Abra o Menu no topo, toque em
-            &quot;Meus horários agendados&quot; e use seu WhatsApp.
+            Precisa trocar ou cancelar depois? Seu horário fica salvo neste
+            celular em &quot;Meus horários&quot;. Em outro aparelho, use o seu
+            link pessoal:
           </p>
-          <Button
-            asChild
-            variant="outline"
-            className="h-11 rounded-xl font-semibold"
-          >
-            <Link href={myBookingsHref}>Ver meus horários agora</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              asChild
+              variant="outline"
+              className="h-11 rounded-xl font-semibold"
+            >
+              <Link href={myBookingPath}>Ver meu horário</Link>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={copyMyBookingLink}
+              className="h-11 gap-2 rounded-xl font-semibold"
+            >
+              <Copy className="size-4" />
+              <span>Copiar meu link</span>
+            </Button>
+          </div>
         </div>
       </div>
 

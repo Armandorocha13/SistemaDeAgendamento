@@ -26,6 +26,7 @@ import { ProfessionalSummaryCard } from "./professional-summary-card";
 import { ServiceStep } from "./service-step";
 import { TeamMemberStep } from "./team-member-step";
 import { TimeStep } from "./time-step";
+import { saveBookingToken } from "@/lib/customer-booking-storage";
 import {
   isProfessionalDateUnavailable,
   toLocalDateStr,
@@ -116,8 +117,10 @@ export function BookingWizard({
     {
       onSuccess: ({ data }) => {
         if (!data || !("booking" in data) || !data.booking) return;
+        saveBookingToken(data.accessToken);
         setConfirmedBooking({
           bookingId: data.booking.id,
+          accessToken: data.accessToken,
           dateStr: data.booking.dateStr,
           startTimeStr: data.booking.startTimeStr,
           endTimeStr: data.booking.endTimeStr,
