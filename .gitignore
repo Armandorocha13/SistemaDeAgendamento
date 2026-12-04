@@ -56,3 +56,4 @@ narracao.bat
 Claude outputs/
 scripts/windows/*.log
 scripts/windows/tarefa-atual.bat
+*.local.md
