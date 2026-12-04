@@ -1,5 +1,5 @@
 @echo off
-cd /d "%~dp0"
+cd /d "%~dp0..\.."
 title Hora Certa - verificando codigo
 set "PNPM=pnpm"
 where pnpm >nul 2>nul || set "PNPM=npx --yes pnpm"
