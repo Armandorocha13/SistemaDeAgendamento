@@ -15,7 +15,7 @@ Uma regra só muda por uma spec própria, aprovada pelo dono do projeto.
 ## 2. Stack
 
 - Next.js 16 (App Router), React 19, TypeScript estrito, pnpm.
-- Prisma 7 com PostgreSQL (Supabase a partir da Sprint 4), RLS ativo nas tabelas sensíveis.
+- Prisma 7 com PostgreSQL no Neon (região São Paulo), RLS ativo nas tabelas sensíveis.
 - Better Auth para autenticação (e-mail/senha e Google).
 - shadcn/ui + Tailwind v4, cores apenas pelos tokens de `app/globals.css`.
 - Ícones com `lucide-react`; imagens com `next/image`.

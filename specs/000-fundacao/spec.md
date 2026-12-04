@@ -15,7 +15,7 @@ de homologação, migrations versionadas e dependências enxutas.
 | --- | --- | --- |
 | FND-01 | Estrutura SDD: `specs/constitution.md`, modelos em `specs/_modelos/` e esta spec | Alta |
 | FND-02 | Segredos trocados: novo BETTER_AUTH_SECRET, nova senha do admin, chave antiga da Stripe revogada | Alta |
-| FND-03 | Staging com banco próprio (projeto Supabase de staging, decisão D2-A) e contas de teste | Alta |
+| FND-03 | Staging com banco próprio (branch `staging` no Neon, só estrutura) e contas de teste | Alta |
 | FND-04 | Banco passa de `db push` para `prisma migrate`, com migration inicial igual ao banco atual | Alta |
 | FND-05 | Dependências sem uso removidas e scripts `.bat` organizados em `scripts/windows/` | Média |
 | FND-06 | Branches: `main` = produção, `develop` = staging, `spec/NNN-nome` por entrega | Média |
@@ -32,6 +32,6 @@ de homologação, migrations versionadas e dependências enxutas.
 - Esteira de CI/CD (Sprint 2) e migração dos dados de produção para o Supabase (Sprint 4).
 
 ## Decisões
-- D1-A: Supabase só como banco Postgres; Prisma e Better Auth continuam.
-- D2-A: staging = projeto Supabase separado + projeto Vercel de staging.
+- D1: banco continua no Neon; Prisma e Better Auth (inclui login Google) continuam. Supabase e Firebase descartados.
+- D2: staging = branch `staging` do Neon + domínio horacertaapp-staging.vercel.app (branch `develop`).
 - D3-A: link secreto por agendamento (Sprint 1). D4-A: k6 (Sprint 6).

@@ -6,8 +6,8 @@
 | ID | Situação | Evidência |
 | --- | --- | --- |
 | FND-01 | feito | `specs/constitution.md`, `specs/_modelos/`, `specs/000-fundacao/` |
-| FND-02 | parcial | Novo BETTER_AUTH_SECRET gerado no `.env` local; falta colar na Vercel, trocar senha do admin e revogar chave Stripe |
-| FND-03 | não feito | Aguarda conta e projeto Supabase de staging (dono) |
+| FND-02 | parcial | BETTER_AUTH_SECRET novo na Vercel e publicado (23:52); falta trocar senha do admin e decidir a chave Stripe |
+| FND-03 | parcial | Branch Neon `staging` (schema-only, senha própria, diff vazio vs produção, migrations registradas); horacertaapp-staging.vercel.app no ar com banco isolado (profissional da produção = 404 no staging); falta criar contas de teste |
 | FND-04 | feito | `0_init` e `1_rls`; drift vazio; produção: "2 migrations found… Database schema is up to date!" |
 | FND-05 | feito | 12 dependências removidas (−325 pacotes), `prisma/dev.db` removido, scripts em `scripts/windows/` |
 | FND-06 | feito | Branch `develop` criada no GitHub a partir de `030df5d` |
@@ -22,4 +22,6 @@
 - Pendente: publicação depois do `migrate resolve`.
 
 ## 5. Pendências
-- FND-02 e FND-03 aguardam ações do dono (segredos na Vercel, senha do admin, Stripe, conta Supabase).
+- Contas de teste no staging e teste de usabilidade.
+- Senha do admin e chave Stripe (dono).
+- Pausar o projeto Vercel duplicado `agendamento-projeto` (aguarda aprovação).
