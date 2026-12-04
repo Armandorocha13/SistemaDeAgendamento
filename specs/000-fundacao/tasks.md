@@ -6,7 +6,7 @@
 - [x] T04 (FND-05) Remover dependências sem uso, `prisma/dev.db` e variáveis mortas do `.env.example`
 - [x] T05 (FND-05) Mover scripts `.bat` para `scripts/windows/` e aposentar os que usam `db push`
 - [x] T06 (FND-06) Criar a branch `develop`
-- [ ] T07 (FND-02) Dono: gerar e colar novo BETTER_AUTH_SECRET; trocar senha do admin; revogar chave Stripe
+- [x] T07 (FND-02) Dono: gerar e colar novo BETTER_AUTH_SECRET; trocar senha do admin; revogar chave Stripe
 - [x] T08 (FND-03) Branch staging no Neon criada e URL colada na Vercel (Preview)
 - [x] T09 (FND-03) Criar projeto Vercel de staging, aplicar migrations e semear contas de teste
-- [ ] T10 Revisão da sprint + teste de usabilidade
+- [x] T10 Revisão da sprint + teste de usabilidade

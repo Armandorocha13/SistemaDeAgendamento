@@ -1,12 +1,12 @@
-# 000 — Revisão da sprint (parcial)
+# 000 — Revisão da sprint
 
-**Data:** 2026-12-03
+**Data:** 2026-12-04 · **Status:** concluída
 
 ## 1. Conferência contra a spec
 | ID | Situação | Evidência |
 | --- | --- | --- |
 | FND-01 | feito | `specs/constitution.md`, `specs/_modelos/`, `specs/000-fundacao/` |
-| FND-02 | parcial | BETTER_AUTH_SECRET novo na Vercel e publicado (23:52); falta trocar senha do admin e decidir a chave Stripe |
+| FND-02 | feito* | BETTER_AUTH_SECRET novo publicado (23:52); senha do admin trocada por script em 04/12 00:06 (senha nova só no `.env`, sessões antigas encerradas). *Chave Stripe: o dono revoga em 04/12 — pendência levada para a Sprint 1 (SEC-08) |
 | FND-03 | feito | Branch Neon `staging` isolada; horacertaapp-staging.vercel.app; 3 contas de teste (admin, profissional, profissional com equipe de 2) em `specs/contas-teste-staging.local.md` (fora do Git) |
 | FND-04 | feito | `0_init` e `1_rls`; drift vazio; produção: "2 migrations found… Database schema is up to date!" |
 | FND-05 | feito | 12 dependências removidas (−325 pacotes), `prisma/dev.db` removido, scripts em `scripts/windows/` |

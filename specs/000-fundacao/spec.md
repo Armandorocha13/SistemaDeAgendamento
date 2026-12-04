@@ -1,6 +1,6 @@
 # 000 — Fundação e higiene
 
-**Sprint:** 0 · **Status:** aprovada · **Data:** 2026-12-03
+**Sprint:** 0 · **Status:** concluída · **Data:** 2026-12-03
 
 ## Objetivo
 Deixar a base pronta para evoluir com segurança: processo SDD, segredos trocados, ambiente
