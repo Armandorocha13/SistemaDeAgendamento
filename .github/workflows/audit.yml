@@ -1,0 +1,26 @@
+name: Auditoria de dependências
+
+on:
+  schedule:
+    - cron: "0 11 * * 1"
+  pull_request:
+    paths: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Só avisa: um alerta novo não deve derrubar o agendamento de ninguém.
+      - run: pnpm audit --prod
+        continue-on-error: true

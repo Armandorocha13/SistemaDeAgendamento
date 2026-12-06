@@ -4,50 +4,57 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f5f9f4;
-  --foreground: #37352f;
+  --background: #faf7f0;
+  --foreground: #12261e;
   --card: #ffffff;
-  --card-foreground: #37352f;
+  --card-foreground: #12261e;
   --popover: #ffffff;
-  --popover-foreground: #37352f;
-  --primary: #2e7d5b;
+  --popover-foreground: #12261e;
+  --primary: #0b6b52;
   --primary-foreground: #ffffff;
-  --secondary: #edf3ec;
-  --secondary-foreground: #37352f;
-  --muted: #edf3ec;
-  --muted-foreground: #6b6a65;
-  --accent: #e6f1eb;
-  --accent-foreground: #256b4c;
-  --destructive: #c2412d;
+  --secondary: #f1eee4;
+  --secondary-foreground: #12261e;
+  --muted: #f1eee4;
+  --muted-foreground: #5b6b63;
+  --accent: #e4f3ea;
+  --accent-foreground: #08463a;
+  --destructive: #d9482b;
   --destructive-foreground: #ffffff;
-  --border: #dfe8dc;
-  --input: #cbd9c7;
-  --ring: #2e7d5b;
+  --border: #e4eae0;
+  --input: #cfe3d8;
+  --ring: #0b6b52;
 
-  --brand-tile: #1f5c41;
-  --brand-highlight: #b5d98c;
+  --brand-tile: #083d31;
+  --brand-highlight: #c8f169;
 
-  --sage: #2e7d5b;
-  --sage-soft: #8cc5a6;
-  --sage-surface: #e6f1eb;
-  --sage-text: #256b4c;
+  --sage: #0b6b52;
+  --sage-soft: #9ed6b8;
+  --sage-surface: #e4f3ea;
+  --sage-text: #08463a;
 
-  --amber: #6aaecb;
-  --amber-surface: #e3f1f8;
-  --amber-text: #1f5a73;
+  --amber: #f4a93b;
+  --amber-surface: #fff1d6;
+  --amber-text: #7a4a00;
 
-  --coral: #c2412d;
+  --coral: #d9482b;
   --coral-surface: #fbe6e1;
   --coral-text: #8f2a1b;
 
-  --scene-lime: #b5d98c;
-  --scene-mint: #8cc5a6;
-  --scene-sky: #c6e4f1;
-  --scene-cream: #eef5e2;
+  --scene-lime: #c8f169;
+  --scene-mint: #9ed6b8;
+  --scene-sky: #ddebfa;
+  --scene-cream: #f1eee4;
   --skin-1: #f2d3b8;
   --skin-2: #d9a77f;
   --skin-3: #a8714a;
   --skin-4: #6e4528;
+  --hair-1: #3a2418;
+  --hair-2: #1b1410;
+  --hair-3: #b5651d;
+  --hair-4: #8a8a86;
+  --sun: #f4a93b;
+  --sky: #ddebfa;
+  --sky-strong: #2f7fd1;
 
   --radius: 0.75rem;
 }
@@ -84,6 +91,13 @@
   --color-skin-2: var(--skin-2);
   --color-skin-3: var(--skin-3);
   --color-skin-4: var(--skin-4);
+  --color-hair-1: var(--hair-1);
+  --color-hair-2: var(--hair-2);
+  --color-hair-3: var(--hair-3);
+  --color-hair-4: var(--hair-4);
+  --color-sun: var(--sun);
+  --color-sky: var(--sky);
+  --color-sky-strong: var(--sky-strong);
 
   --color-sage: var(--sage);
   --color-sage-soft: var(--sage-soft);
@@ -112,5 +126,72 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+/* Animação orbital da vitrine e da página para profissionais */
+@keyframes orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-pop {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.96);
+  }
+  12%,
+  34% {
+    opacity: 1;
+    transform: none;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+@keyframes orbit-ripple {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes orbit-float {
+  50% {
+    transform: translateY(-0.3rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-motion,
+  .orbit-motion * {
+    animation: none !important;
+  }
+}
+
+/* Abertura animada: some sozinha se o JavaScript não rodar. */
+@keyframes brand-intro-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.brand-intro {
+  animation: brand-intro-failsafe 0.4s ease 6s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-intro {
+    display: none;
   }
 }

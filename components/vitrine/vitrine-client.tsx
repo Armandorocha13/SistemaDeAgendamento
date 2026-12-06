@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { HowItWorks } from "./how-it-works";
+import { ScrollEffects } from "@/components/shared/scroll-effects";
 import { QuickActions } from "./quick-actions";
 import { CrowdScene } from "@/components/shared/crowd-scene";
 
@@ -160,6 +161,7 @@ export function VitrineClient({
       ) : (
         <>
           <QuickActions onSearchByName={focusSearch} />
+          <ScrollEffects />
           <HowItWorks />
         </>
       )}
