@@ -15,5 +15,5 @@ overrides:
   defu: '>=6.1.5'
   browserslist: '>=4.28.7'
   source-map-js: '>=1.2.2'
-  effect: '>=3.22.1'
+  effect: '>=3.22.1 <4'
   '@babel/core': '>=7.29.6'

@@ -21,8 +21,8 @@ export function BrandIntro() {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReducedMotion) {
       markIntroAsSeen();
-      setIsVisible(false);
-      return;
+      const frame = window.requestAnimationFrame(() => setIsVisible(false));
+      return () => window.cancelAnimationFrame(frame);
     }
 
     const html = document.documentElement;
