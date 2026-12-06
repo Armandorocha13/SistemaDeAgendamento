@@ -2,7 +2,6 @@ import type { CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { cn } from "@/lib/utils";
-import { CrowdPerson, randomPersonLook } from "./crowd-person";
 
 const BOOKING_LINK_TEXT = "horacertaapp.vercel.app/seu-espaco";
 const AVATAR_PATH_COLLAR = "M8 66C8 50 20 45 32 45S56 50 56 66Z";
