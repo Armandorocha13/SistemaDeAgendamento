@@ -8,6 +8,7 @@ import {
 } from "@/lib/schedule-utils";
 import { ExpiredSubscriptionScreen } from "@/components/painel/expired-subscription-screen";
 import { ProfessionalDashboard } from "@/components/painel/professional-dashboard";
+import { CompleteProfileForm } from "@/components/auth/complete-profile-form";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,17 @@ export default async function PainelPage({
 }) {
   const { user, profile } = await getSessionAndProfile();
 
-  if (!user || !profile) {
+  if (!user) {
     redirect("/entrar");
+  }
+
+  if (!profile) {
+    return (
+      <CompleteProfileForm
+        userName={user.name || ""}
+        userEmail={user.email}
+      />
+    );
   }
 
   if (profile.role !== "admin" && !isProfileSubscriptionActive(profile)) {
