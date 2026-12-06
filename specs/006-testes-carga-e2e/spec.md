@@ -1,6 +1,6 @@
 # 006 — Testes E2E (Playwright), carga (k6) e monitoramento
 
-**Sprint:** 6 · **Status:** rascunho · **Data:** 2026-12-05
+**Sprint:** 6 · **Status:** aprovada · **Data:** 2026-12-05
 
 ## Objetivo
 Garantir confiabilidade ponta a ponta dos fluxos principais no navegador, medir capacidade sob carga no ambiente de staging e ativar monitoramento contínuo de erros e disponibilidade em produção.
