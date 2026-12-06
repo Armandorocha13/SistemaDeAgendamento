@@ -1,11 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { CalendarCheck, CheckCircle2, Copy, MessageCircle } from "lucide-react";
+import {
+  CalendarCheck,
+  Check,
+  CheckCircle2,
+  Copy,
+  MessageCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAppOrigin } from "@/hooks/use-app-origin";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   buildWhatsappUrl,
   formatCurrency,
@@ -26,8 +34,13 @@ interface BookingSuccessProps {
 }
 
 export function BookingSuccess({ professional, booking }: BookingSuccessProps) {
+  const [hasCopiedLink, setHasCopiedLink] = useState(false);
   const dateLabel = formatDateLong(booking.dateStr);
   const hasDeposit = booking.depositAmountInCents > 0;
+
+  const origin = useAppOrigin();
+  const myBookingPath = `/meus-horarios/${booking.accessToken}`;
+  const myBookingUrl = `${origin}${myBookingPath}`;
 
   const whatsappMessage = [
     `Olá, ${professional.studioName}! Acabei de marcar um horário pelo Hora Certa.`,
@@ -43,18 +56,17 @@ export function BookingSuccess({ professional, booking }: BookingSuccessProps) {
           `*Sinal:* ${formatCurrency(booking.depositAmountInCents)} (vou enviar o comprovante do Pix)`,
         ]
       : []),
+    ...(origin ? ["", `Acompanhar horário: ${myBookingUrl}`] : []),
   ].join("\n");
-
-  const origin = useAppOrigin();
-  const myBookingPath = `/meus-horarios/${booking.accessToken}`;
-  const myBookingUrl = `${origin}${myBookingPath}`;
 
   async function copyMyBookingLink() {
     try {
       await navigator.clipboard.writeText(myBookingUrl);
-      toast.success("Link copiado! Guarde-o para ver ou trocar seu horário.");
+      setHasCopiedLink(true);
+      toast.success("Link copiado! Guarde-o para acompanhar seu horário em tempo real.");
+      window.setTimeout(() => setHasCopiedLink(false), 3000);
     } catch {
-      toast.error("Não deu para copiar. Toque em \"Ver meu horário\" e salve a página.");
+      toast.error("Não deu para copiar. Toque em \"Acompanhar meu horário\" e salve a página.");
     }
   }
 
@@ -129,34 +141,59 @@ export function BookingSuccess({ professional, booking }: BookingSuccessProps) {
         </CardContent>
       </Card>
 
-      <div className="flex items-start gap-3 rounded-2xl border bg-accent p-4 text-accent-foreground">
-        <CalendarCheck className="mt-0.5 size-5 shrink-0" />
-        <div className="space-y-2">
-          <p className="text-base font-semibold">
-            Precisa trocar ou cancelar depois? Seu horário fica salvo neste
-            celular em &quot;Meus horários&quot;. Em outro aparelho, use o seu
-            link pessoal:
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              asChild
-              variant="outline"
-              className="h-11 rounded-xl font-semibold"
-            >
-              <Link href={myBookingPath}>Ver meu horário</Link>
-            </Button>
+      <Card className="rounded-2xl border-primary/30 bg-accent py-0 text-accent-foreground shadow-xs">
+        <CardContent className="space-y-3 p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <CalendarCheck className="mt-0.5 size-5 shrink-0 text-primary" />
+            <div className="space-y-1">
+              <p className="text-base font-extrabold text-foreground">
+                Guarde seu link para acompanhar em tempo real
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Só quem tem este link vê o seu horário. Copie e guarde para
+                acompanhar a confirmação, trocar ou cancelar quando precisar.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              readOnly
+              value={myBookingUrl || myBookingPath}
+              aria-label="Seu link pessoal de acompanhamento"
+              onClick={(event) => event.currentTarget.select()}
+              className="h-11 bg-card font-mono text-xs text-foreground"
+            />
             <Button
               type="button"
               variant="outline"
               onClick={copyMyBookingLink}
-              className="h-11 gap-2 rounded-xl font-semibold"
+              className="h-11 shrink-0 gap-2 rounded-xl bg-card font-bold"
             >
-              <Copy className="size-4" />
-              <span>Copiar meu link</span>
+              {hasCopiedLink ? (
+                <>
+                  <Check className="size-4 text-primary" />
+                  <span>Copiado!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="size-4" />
+                  <span>Copiar link</span>
+                </>
+              )}
             </Button>
           </div>
-        </div>
-      </div>
+
+          <Button
+            asChild
+            variant="secondary"
+            size="lg"
+            className="h-12 w-full rounded-xl font-bold"
+          >
+            <Link href={myBookingPath}>Acompanhar meu horário agora</Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       <Button asChild variant="ghost" className="h-11 w-full text-base">
         <Link href="/">Voltar ao início</Link>
