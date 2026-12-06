@@ -23,7 +23,7 @@ export function CrowdHero() {
         horário sozinha, e o agendamento cai direto na sua agenda.
       </p>
       <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-        <Button asChild size="lg" className="h-13 rounded-xl px-7 text-base font-bold shadow-md">
+        <Button asChild size="lg" variant="cta" className="h-13 rounded-xl px-7 text-base">
           <Link href={SIGNUP_HREF}>Começar 7 dias grátis</Link>
         </Button>
         <Button

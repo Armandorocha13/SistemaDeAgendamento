@@ -12,6 +12,7 @@ import {
   BUSINESS_FIELD_HINT,
   BUSINESS_FIELD_PLACEHOLDER,
   BUSINESS_FIELD_QUESTION,
+  PASSWORD_MIN_LENGTH,
 } from "@/lib/constants";
 import { formatWhatsappMask } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -72,7 +73,11 @@ export function AuthPortal({
       });
 
       if (res.error) {
-        toast.error(res.error.message || "E-mail ou senha inválidos.");
+        toast.error(
+          res.error.status === 429
+            ? "Muitas tentativas seguidas. Aguarde um minuto e tente de novo."
+            : "E-mail ou senha inválidos.",
+        );
         return;
       }
 
@@ -317,11 +322,11 @@ export function AuthPortal({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="regPassword">Senha (mín. 6 caracteres)</Label>
+                  <Label htmlFor="regPassword">Senha (mín. {PASSWORD_MIN_LENGTH} caracteres)</Label>
                   <Input
                     id="regPassword"
                     type="password"
-                    minLength={6}
+                    minLength={PASSWORD_MIN_LENGTH}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

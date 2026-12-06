@@ -1,4 +1,5 @@
 export const APP_NAME = "Hora Certa";
+export const PASSWORD_MIN_LENGTH = 8;
 export const ANY_TEAM_MEMBER = "any";
 
 export const APP_SLOGAN = "Sua agenda organizada, seu cliente no horário";
@@ -65,3 +66,7 @@ export const SUBSCRIPTION_STATUS_LABELS: Record<string, string> = {
   vencido: "Vencido",
 };
 
+
+// Cookie de sessão que marca que a abertura animada já foi vista.
+export const BRAND_INTRO_COOKIE = "hora-certa-abertura";
+export const BRAND_INTRO_DONE_EVENT = "hora-certa:abertura-concluida";

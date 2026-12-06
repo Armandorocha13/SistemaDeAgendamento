@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 
+// Relógio cujos ponteiros formam o sinal de "certo".
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg
@@ -8,44 +9,17 @@ export function BrandMark({ className }: { className?: string }) {
       className={cn("size-10 shrink-0", className)}
     >
       <rect width="48" height="48" rx="12" className="fill-brand-tile" />
-      <rect
-        x="10.5"
-        y="13"
-        width="27"
-        height="24.5"
-        rx="5"
+      <circle
+        cx="24"
+        cy="24"
+        r="15"
         fill="none"
         strokeWidth="3"
         className="stroke-primary-foreground"
       />
-      <line
-        x1="10.5"
-        y1="20.5"
-        x2="37.5"
-        y2="20.5"
-        strokeWidth="3"
-        className="stroke-primary-foreground"
-      />
-      <line
-        x1="17.5"
-        y1="9.5"
-        x2="17.5"
-        y2="15.5"
-        strokeWidth="3"
-        strokeLinecap="round"
-        className="stroke-primary-foreground"
-      />
-      <line
-        x1="30.5"
-        y1="9.5"
-        x2="30.5"
-        y2="15.5"
-        strokeWidth="3"
-        strokeLinecap="round"
-        className="stroke-primary-foreground"
-      />
+      <circle cx="24" cy="9" r="2.4" className="fill-sun" />
       <polyline
-        points="18.5,29 22.5,32.8 29.8,25.6"
+        points="19.5,19.5 24,24 32,16"
         fill="none"
         strokeWidth="3.6"
         strokeLinecap="round"

@@ -50,3 +50,10 @@ publicar.log
 instalar-avisos.log
 enviar-teste.log
 publicar-agora.log
+video-narracao/
+narracao.bat
+
+Claude outputs/
+scripts/windows/*.log
+scripts/windows/tarefa-atual.bat
+*.local.md

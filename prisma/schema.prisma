@@ -257,6 +257,15 @@ model TeamMember {
   @@map("membros_equipe")
 }
 
+model RateLimit {
+  key           String @id @map("chave")
+  count         Int    @default(1) @map("contador")
+  windowStartMs BigInt @map("marcado_em_ms")
+
+  @@index([windowStartMs])
+  @@map("limites_acesso")
+}
+
 model PushSubscription {
   id        String   @id @default(uuid())
   profileId String   @map("profile_id")

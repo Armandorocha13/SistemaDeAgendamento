@@ -15,6 +15,7 @@ export interface TomorrowBooking {
   dateStr: string;
   startTimeStr: string;
   servicesSummary: string;
+  customerLinkPath: string;
 }
 
 const STORAGE_KEY_PREFIX = "hora-certa-lembretes-";
@@ -117,7 +118,7 @@ export function TomorrowRemindersCard({
             dateStr: booking.dateStr,
             startTimeStr: booking.startTimeStr,
             servicesSummary: booking.servicesSummary,
-            myBookingsUrl: `${origin}/meus-horarios?whatsapp=${booking.customerWhatsapp}`,
+            myBookingsUrl: `${origin}${booking.customerLinkPath}`,
           });
           return (
             <li

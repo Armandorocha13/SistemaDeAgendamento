@@ -21,8 +21,8 @@ const STEPS = [
 export function HowItWorks() {
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-xs">
-      <h2 className="text-lg font-bold text-foreground">Como funciona</h2>
-      <ol className="grid gap-4 sm:grid-cols-3">
+      <h2 data-split className="text-lg font-bold text-foreground">Como funciona</h2>
+      <ol data-stagger className="grid gap-4 sm:grid-cols-3">
         {STEPS.map((step, index) => {
           const Icon = step.icon;
           return (

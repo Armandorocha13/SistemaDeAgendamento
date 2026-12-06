@@ -14,6 +14,16 @@ import {
   timeToMinutes,
 } from "@/lib/schedule-utils";
 import { normalizeWhatsapp } from "@/lib/format";
+import {
+  createBookingAccessToken,
+  readBookingAccessToken,
+} from "@/lib/booking-access";
+import { getBookingOwnerById, getCustomerBookingsByIds } from "@/data/public";
+import {
+  RATE_LIMIT_MESSAGE,
+  consumeRateLimit,
+  getClientIp,
+} from "@/lib/rate-limit";
 import { computeDepositInCents } from "@/lib/deposit";
 import { ANY_TEAM_MEMBER } from "@/lib/constants";
 import {
@@ -106,6 +116,24 @@ export const createPublicBookingAction = actionClient
     if (normalizedWhatsapp.length < 10) {
       returnValidationErrors(createPublicBookingSchema, {
         customerWhatsapp: { _errors: ["Informe um WhatsApp válido com DDD."] },
+      });
+    }
+
+    const [isIpWithinLimit, isWhatsappWithinLimit] = await Promise.all([
+      consumeRateLimit({
+        key: `agendamento:ip:${await getClientIp()}`,
+        max: 30,
+        windowSeconds: 60 * 60,
+      }),
+      consumeRateLimit({
+        key: `agendamento:whatsapp:${normalizedWhatsapp}`,
+        max: 10,
+        windowSeconds: 60 * 60,
+      }),
+    ]);
+    if (!isIpWithinLimit || !isWhatsappWithinLimit) {
+      returnValidationErrors(createPublicBookingSchema, {
+        _errors: [RATE_LIMIT_MESSAGE],
       });
     }
 
@@ -202,6 +230,7 @@ export const createPublicBookingAction = actionClient
 
       return {
         booking,
+        accessToken: createBookingAccessToken(booking.id),
         studioName: profile.studioName,
         studioWhatsapp: profile.whatsapp,
         studioAddress: [profile.address, profile.neighborhood, profile.city]
@@ -242,9 +271,18 @@ async function resolveRescheduleMemberId(
   return activeMember ? activeMember.id : ANY_TEAM_MEMBER;
 }
 
+const accessTokenSchema = z.string().min(40).max(120);
+const INVALID_LINK_MESSAGE =
+  "Este link não é válido. Abra o link que você recebeu ao agendar.";
+
+async function resolveBookingOwnerFromToken(accessToken: string) {
+  const bookingId = readBookingAccessToken(accessToken);
+  if (!bookingId) return null;
+  return getBookingOwnerById(bookingId);
+}
+
 const rescheduleCustomerSchema = z.object({
-  bookingId: z.string().uuid(),
-  customerWhatsapp: z.string().min(10),
+  accessToken: accessTokenSchema,
   dateStr: dateStrSchema,
   startTimeStr: timeStrSchema,
 });
@@ -252,15 +290,20 @@ const rescheduleCustomerSchema = z.object({
 export const rescheduleCustomerBookingAction = actionClient
   .inputSchema(rescheduleCustomerSchema)
   .action(async ({ parsedInput }) => {
-    const normalizedWhatsapp = normalizeWhatsapp(parsedInput.customerWhatsapp);
+    const owner = await resolveBookingOwnerFromToken(parsedInput.accessToken);
+    if (!owner) {
+      returnValidationErrors(rescheduleCustomerSchema, {
+        _errors: [INVALID_LINK_MESSAGE],
+      });
+    }
 
     const result = await withRlsContext(
-      { role: "anon", customerWhatsapp: normalizedWhatsapp },
+      { role: "anon", customerWhatsapp: owner.customerWhatsapp },
       async (tx) => {
         const booking = await tx.booking.findFirst({
           where: {
-            id: parsedInput.bookingId,
-            customerWhatsapp: normalizedWhatsapp,
+            id: owner.id,
+            customerWhatsapp: owner.customerWhatsapp,
             status: { in: [...RESCHEDULABLE_STATUSES] },
             dateStr: { gte: getTodaySaoPauloDateStr() },
           },
@@ -354,22 +397,27 @@ export const rescheduleCustomerBookingAction = actionClient
   });
 
 const cancelCustomerSchema = z.object({
-  bookingId: z.string().uuid(),
-  customerWhatsapp: z.string().min(10),
+  accessToken: accessTokenSchema,
 });
 
 export const cancelCustomerBookingAction = actionClient
   .inputSchema(cancelCustomerSchema)
   .action(async ({ parsedInput }) => {
-    const normalizedWhatsapp = normalizeWhatsapp(parsedInput.customerWhatsapp);
+    const owner = await resolveBookingOwnerFromToken(parsedInput.accessToken);
+    if (!owner) {
+      returnValidationErrors(cancelCustomerSchema, {
+        _errors: [INVALID_LINK_MESSAGE],
+      });
+    }
 
     const updated = await withRlsContext(
-      { role: "anon", customerWhatsapp: normalizedWhatsapp },
+      { role: "anon", customerWhatsapp: owner.customerWhatsapp },
       async (tx) => {
         const booking = await tx.booking.findFirst({
           where: {
-            id: parsedInput.bookingId,
-            customerWhatsapp: normalizedWhatsapp,
+            id: owner.id,
+            customerWhatsapp: owner.customerWhatsapp,
+            status: { in: [...RESCHEDULABLE_STATUSES] },
           },
         });
 
@@ -386,7 +434,7 @@ export const cancelCustomerBookingAction = actionClient
 
     if (!updated) {
       returnValidationErrors(cancelCustomerSchema, {
-        _errors: ["Agendamento não encontrado para este WhatsApp."],
+        _errors: ["Este horário não pode mais ser cancelado."],
       });
     }
 
@@ -398,4 +446,34 @@ export const cancelCustomerBookingAction = actionClient
     }
 
     return { ok: true };
+  });
+
+const myBookingsSchema = z.object({
+  accessTokens: z.array(accessTokenSchema).max(30),
+});
+
+export const getMyBookingsAction = actionClient
+  .inputSchema(myBookingsSchema)
+  .action(async ({ parsedInput }) => {
+    const tokenByBookingId = new Map<string, string>();
+    const invalidTokens: string[] = [];
+
+    for (const accessToken of parsedInput.accessTokens) {
+      const bookingId = readBookingAccessToken(accessToken);
+      if (bookingId) {
+        tokenByBookingId.set(bookingId, accessToken);
+      } else {
+        invalidTokens.push(accessToken);
+      }
+    }
+
+    const bookings = await getCustomerBookingsByIds([...tokenByBookingId.keys()]);
+
+    return {
+      invalidTokens,
+      bookings: bookings.map((booking) => ({
+        ...booking,
+        accessToken: tokenByBookingId.get(booking.id) ?? "",
+      })),
+    };
   });

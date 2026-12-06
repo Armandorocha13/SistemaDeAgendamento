@@ -38,13 +38,13 @@ interface RescheduleBooking {
   totalDurationMinutes: number;
   cleanupMinutes: number;
   customerName: string;
-  customerWhatsapp: string;
   teamMemberId: string | null;
   teamMember: { name: string } | null;
 }
 
 interface RescheduleWizardProps {
   booking: RescheduleBooking;
+  accessToken: string;
   professional: BookingProfessional;
   myBookingsHref: string;
 }
@@ -55,6 +55,7 @@ function formatSlot(dateStr: string, startTimeStr: string, endTimeStr: string) {
 
 export function RescheduleWizard({
   booking,
+  accessToken,
   professional,
   myBookingsHref,
 }: RescheduleWizardProps) {
@@ -175,7 +176,7 @@ export function RescheduleWizard({
           </a>
         </Button>
         <Button asChild variant="ghost" className="h-11 w-full text-base">
-          <Link href={myBookingsHref}>Voltar para Meus horários</Link>
+          <Link href={myBookingsHref}>Ver meu horário</Link>
         </Button>
       </div>
     );
@@ -262,8 +263,7 @@ export function RescheduleWizard({
             disabled={isRescheduling}
             onClick={() =>
               reschedule({
-                bookingId: booking.id,
-                customerWhatsapp: booking.customerWhatsapp,
+                accessToken,
                 dateStr: selectedDateStr,
                 startTimeStr: selectedTime,
               })

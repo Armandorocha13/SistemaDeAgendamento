@@ -31,7 +31,8 @@ if (process.env.NODE_ENV !== "production") {
 
 export interface RlsContext {
   userId?: string | null;
-  role?: "admin" | "profissional" | "anon";
+  // "sistema": tarefas internas do servidor (ex.: enviar avisos de push).
+  role?: "admin" | "profissional" | "anon" | "sistema";
   customerWhatsapp?: string | null;
 }
 

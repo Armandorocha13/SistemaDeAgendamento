@@ -12,6 +12,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { CrowdHero } from "./crowd-hero";
+import { ScrollEffects } from "@/components/shared/scroll-effects";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format";
@@ -142,13 +143,14 @@ export function ProfessionalsLanding({
 }) {
   return (
     <div className="mx-auto max-w-5xl space-y-16 pb-8">
+      <ScrollEffects />
       <CrowdHero />
 
       <section className="space-y-6">
-        <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+        <h2 data-split className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
           Tudo o que você precisa para atender melhor
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {BENEFITS.map((benefit) => {
             const Icon = benefit.icon;
             return (
@@ -169,10 +171,10 @@ export function ProfessionalsLanding({
       </section>
 
       <section className="space-y-6">
-        <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+        <h2 data-split className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
           Comece em 3 passos
         </h2>
-        <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <ol data-stagger className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {STEPS.map((step, index) => {
             const Icon = step.icon;
             return (
@@ -202,7 +204,7 @@ export function ProfessionalsLanding({
 
       <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
         <div className="space-y-3">
-          <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+          <h2 data-split className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
             Um plano só, sem surpresa
           </h2>
           <p className="text-base text-muted-foreground">
@@ -211,11 +213,13 @@ export function ProfessionalsLanding({
             automática.
           </p>
         </div>
-        <Card className="gap-5 rounded-3xl border-2 border-primary p-6 shadow-md sm:p-8">
+        <Card data-reveal className="gap-5 rounded-3xl border-2 border-primary p-6 shadow-md sm:p-8">
           <div>
             <p className="text-sm font-bold text-primary uppercase">Plano mensal</p>
             <p className="mt-1 text-4xl font-extrabold text-foreground">
-              {formatCurrency(monthlyPriceInCents)}
+              <span data-count-to={monthlyPriceInCents / 100}>
+                {formatCurrency(monthlyPriceInCents)}
+              </span>
               <span className="text-base font-semibold text-muted-foreground">
                 {" "}
                 /mês
@@ -240,10 +244,10 @@ export function ProfessionalsLanding({
       </section>
 
       <section className="space-y-6">
-        <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+        <h2 data-split className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
           Perguntas frequentes
         </h2>
-        <div className="space-y-3">
+        <div data-stagger className="space-y-3">
           {FAQ.map((item) => (
             <details
               key={item.question}
@@ -261,12 +265,12 @@ export function ProfessionalsLanding({
         </div>
       </section>
 
-      <section className="space-y-5 rounded-3xl bg-brand-tile px-6 py-10 text-center text-primary-foreground sm:px-12">
-        <Users className="mx-auto size-10 text-brand-highlight" />
-        <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+      <section data-scrub-scale className="space-y-5 rounded-3xl bg-brand-tile px-6 py-10 text-center text-primary-foreground sm:px-12">
+        <Users data-cta-item className="mx-auto size-10 text-brand-highlight" />
+        <h2 data-cta-item className="text-2xl font-extrabold tracking-tight sm:text-3xl">
           Pronto para parar de anotar horário no papel?
         </h2>
-        <div className="flex justify-center">
+        <div data-cta-item className="flex justify-center">
           <SignupButtons />
         </div>
       </section>
