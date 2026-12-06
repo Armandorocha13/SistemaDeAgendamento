@@ -1,6 +1,6 @@
 # 005 — Login com Google para Profissionais
 
-**Sprint:** 5 · **Status:** rascunho · **Data:** 2026-12-05
+**Sprint:** 5 · **Status:** aprovada · **Data:** 2026-12-05
 
 ## Objetivo
 Permitir que profissionais entrem ou criem conta no Hora Certa em 1 clique usando sua conta Google, reduzindo atrito no cadastro e mantendo a criação automática do perfil com 7 dias de teste grátis.
@@ -28,3 +28,4 @@ Permitir que profissionais entrem ou criem conta no Hora Certa em 1 clique usand
 ## Decisões
 - OAuth configurado exclusivamente para a área do profissional (`/entrar` -> `/painel`).
 - Avatar do Google usado apenas como sugestão inicial caso o profissional ainda não tenha `foto_url`.
+

@@ -1,6 +1,5 @@
 "use server";
 
-import { z } from "zod";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { returnValidationErrors } from "next-safe-action";
@@ -8,31 +7,86 @@ import { actionClient } from "@/lib/action-client";
 import { auth } from "@/lib/auth";
 import { prisma, withRlsContext } from "@/lib/prisma";
 import { normalizeWhatsapp } from "@/lib/format";
-import { businessFieldSchema } from "@/lib/schemas";
-import { PASSWORD_MIN_LENGTH } from "@/lib/constants";
+import {
+  professionalOnboardingSchema,
+  registerProfessionalSchema,
+} from "@/lib/schemas";
 import {
   RATE_LIMIT_MESSAGE,
   consumeRateLimit,
   getClientIp,
 } from "@/lib/rate-limit";
 
-const registerSchema = z.object({
-  fullName: z.string().min(2, "Informe seu nome completo."),
-  studioName: z.string().min(2, "Informe o nome do espaço ou atendimento."),
-  category: businessFieldSchema,
-  whatsapp: z.string().min(10, "Informe um WhatsApp válido com DDD."),
-  neighborhood: z.string().min(2, "Informe o bairro."),
-  city: z.string().min(2, "Informe a cidade."),
-  address: z.string().optional(),
-  email: z.string().email("Informe um e-mail válido."),
-  password: z
-    .string()
-    .min(PASSWORD_MIN_LENGTH, `A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`)
-    .max(128),
-});
+async function createProfileWithDefaultService(params: {
+  userId: string;
+  email: string;
+  avatarUrl?: string | null;
+  fullName: string;
+  studioName: string;
+  category: string;
+  whatsapp: string;
+  neighborhood: string;
+  city: string;
+  address?: string;
+}) {
+  const trialEndsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+  await withRlsContext(
+    { userId: params.userId, role: "profissional" },
+    async (tx) => {
+      const existingProfile = await tx.profile.findUnique({
+        where: { userId: params.userId },
+      });
+      if (existingProfile) {
+        return;
+      }
+
+      const profile = await tx.profile.create({
+        data: {
+          userId: params.userId,
+          role: "profissional",
+          statusAssinatura: "teste",
+          expiraEm: trialEndsAt,
+          fullName: params.fullName.trim(),
+          studioName: params.studioName.trim(),
+          category: params.category.trim(),
+          bio: `Atendimento especializado em ${params.category.trim()} com hora marcada.`,
+          avatarUrl: params.avatarUrl || null,
+          whatsapp: params.whatsapp,
+          email: params.email.trim().toLowerCase(),
+          address: params.address?.trim() || "",
+          neighborhood: params.neighborhood.trim(),
+          city: params.city.trim(),
+          vitrineAtiva: true,
+          autoBlockEnabled: false,
+          workingDays: [1, 2, 3, 4, 5, 6],
+          openTime: "09:00",
+          closeTime: "19:00",
+          lunchStart: "12:00",
+          lunchEnd: "13:00",
+          slotIntervalMinutes: 30,
+        },
+      });
+
+      await tx.service.create({
+        data: {
+          profileId: profile.id,
+          name: `Atendimento ${params.category.trim()}`,
+          description:
+            "Serviço inicial criado automaticamente (edite em Meus Serviços).",
+          priceInCents: 6000,
+          durationMinutes: 60,
+          cleanupMinutes: 10,
+          isActive: true,
+          showInShowcase: true,
+        },
+      });
+    },
+  );
+}
 
 export const registerProfessionalAction = actionClient
-  .inputSchema(registerSchema)
+  .inputSchema(registerProfessionalSchema)
   .action(async ({ parsedInput }) => {
     const isWithinLimit = await consumeRateLimit({
       key: `cadastro:ip:${await getClientIp()}`,
@@ -40,12 +94,14 @@ export const registerProfessionalAction = actionClient
       windowSeconds: 60 * 60,
     });
     if (!isWithinLimit) {
-      returnValidationErrors(registerSchema, { _errors: [RATE_LIMIT_MESSAGE] });
+      returnValidationErrors(registerProfessionalSchema, {
+        _errors: [RATE_LIMIT_MESSAGE],
+      });
     }
 
     const normalizedWhatsapp = normalizeWhatsapp(parsedInput.whatsapp);
     if (normalizedWhatsapp.length < 10) {
-      returnValidationErrors(registerSchema, {
+      returnValidationErrors(registerProfessionalSchema, {
         whatsapp: { _errors: ["Informe um WhatsApp válido com DDD."] },
       });
     }
@@ -55,7 +111,7 @@ export const registerProfessionalAction = actionClient
     });
 
     if (existingUser) {
-      returnValidationErrors(registerSchema, {
+      returnValidationErrors(registerProfessionalSchema, {
         email: { _errors: ["Este e-mail já está cadastrado."] },
       });
     }
@@ -70,56 +126,71 @@ export const registerProfessionalAction = actionClient
     });
 
     if (!signUpResult?.user) {
-      returnValidationErrors(registerSchema, {
+      returnValidationErrors(registerProfessionalSchema, {
         _errors: ["Não foi possível criar sua conta. Tente novamente."],
       });
     }
 
-    const trialEndsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await createProfileWithDefaultService({
+      userId: signUpResult.user.id,
+      email: parsedInput.email,
+      fullName: parsedInput.fullName,
+      studioName: parsedInput.studioName,
+      category: parsedInput.category,
+      whatsapp: normalizedWhatsapp,
+      neighborhood: parsedInput.neighborhood,
+      city: parsedInput.city,
+      address: parsedInput.address,
+    });
 
-    await withRlsContext(
-      { userId: signUpResult.user.id, role: "profissional" },
-      async (tx) => {
-        const profile = await tx.profile.create({
-          data: {
-            userId: signUpResult.user.id,
-            role: "profissional",
-            statusAssinatura: "teste",
-            expiraEm: trialEndsAt,
-            fullName: parsedInput.fullName.trim(),
-            studioName: parsedInput.studioName.trim(),
-            category: parsedInput.category,
-            bio: `Atendimento especializado em ${parsedInput.category} com hora marcada.`,
-            whatsapp: normalizedWhatsapp,
-            email: parsedInput.email.trim().toLowerCase(),
-            address: parsedInput.address?.trim() || "",
-            neighborhood: parsedInput.neighborhood.trim(),
-            city: parsedInput.city.trim(),
-            vitrineAtiva: true,
-            autoBlockEnabled: false,
-            workingDays: [1, 2, 3, 4, 5, 6],
-            openTime: "09:00",
-            closeTime: "19:00",
-            lunchStart: "12:00",
-            lunchEnd: "13:00",
-            slotIntervalMinutes: 30,
-          },
-        });
+    revalidatePath("/");
+    revalidatePath("/painel");
 
-        await tx.service.create({
-          data: {
-            profileId: profile.id,
-            name: `Atendimento ${parsedInput.category}`,
-            description: "Serviço inicial criado automaticamente (edite em Meus Serviços).",
-            priceInCents: 6000,
-            durationMinutes: 60,
-            cleanupMinutes: 10,
-            isActive: true,
-            showInShowcase: true,
-          },
-        });
-      },
-    );
+    return { ok: true };
+  });
+
+export const completeGoogleOnboardingAction = actionClient
+  .inputSchema(professionalOnboardingSchema)
+  .action(async ({ parsedInput }) => {
+    const isWithinLimit = await consumeRateLimit({
+      key: `onboarding:ip:${await getClientIp()}`,
+      max: 5,
+      windowSeconds: 60 * 60,
+    });
+    if (!isWithinLimit) {
+      returnValidationErrors(professionalOnboardingSchema, {
+        _errors: [RATE_LIMIT_MESSAGE],
+      });
+    }
+
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+    if (!session?.user) {
+      returnValidationErrors(professionalOnboardingSchema, {
+        _errors: ["Sua sessão expirou. Entre com o Google novamente."],
+      });
+    }
+
+    const normalizedWhatsapp = normalizeWhatsapp(parsedInput.whatsapp);
+    if (normalizedWhatsapp.length < 10) {
+      returnValidationErrors(professionalOnboardingSchema, {
+        whatsapp: { _errors: ["Informe um WhatsApp válido com DDD."] },
+      });
+    }
+
+    await createProfileWithDefaultService({
+      userId: session.user.id,
+      email: session.user.email,
+      avatarUrl: session.user.image,
+      fullName: parsedInput.fullName,
+      studioName: parsedInput.studioName,
+      category: parsedInput.category,
+      whatsapp: normalizedWhatsapp,
+      neighborhood: parsedInput.neighborhood,
+      city: parsedInput.city,
+      address: parsedInput.address,
+    });
 
     revalidatePath("/");
     revalidatePath("/painel");

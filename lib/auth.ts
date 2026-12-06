@@ -6,6 +6,11 @@ import { prisma, withRlsContext } from "./prisma";
 import { PASSWORD_MIN_LENGTH } from "./constants";
 import { betterAuthRateLimitStorage } from "./rate-limit";
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+
+export const isGoogleAuthEnabled = Boolean(googleClientId && googleClientSecret);
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
@@ -14,6 +19,22 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: PASSWORD_MIN_LENGTH,
   },
+  ...(isGoogleAuthEnabled
+    ? {
+        socialProviders: {
+          google: {
+            clientId: googleClientId!,
+            clientSecret: googleClientSecret!,
+          },
+        },
+        account: {
+          accountLinking: {
+            enabled: true,
+            trustedProviders: ["google"],
+          },
+        },
+      }
+    : {}),
   rateLimit: {
     enabled: process.env.NODE_ENV === "production",
     window: 60,
