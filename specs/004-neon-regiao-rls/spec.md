@@ -1,6 +1,6 @@
 # 004 — Neon, RLS, índices e região São Paulo (`gru1`)
 
-**Sprint:** 4 · **Status:** rascunho · **Data:** 2026-12-05
+**Sprint:** 4 · **Status:** aprovada · **Data:** 2026-12-05
 
 ## Objetivo
 Reduzir latência e falhas intermitentes de cold start no banco Neon, endurecer e testar o isolamento por linha (RLS) e alinhar a execução das funções da Vercel para a região de São Paulo (`gru1`).

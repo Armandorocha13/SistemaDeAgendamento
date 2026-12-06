@@ -7,7 +7,10 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/unit/**/*.test.ts"],
+    include:
+      process.env.RUN_DB_TESTS === "1"
+        ? ["tests/**/*.test.ts"]
+        : ["tests/unit/**/*.test.ts"],
     env: { BETTER_AUTH_SECRET: "segredo-falso-so-para-teste-0123456789" },
   },
 });
