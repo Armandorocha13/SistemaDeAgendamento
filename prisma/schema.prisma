@@ -17,6 +17,14 @@ enum DepositType {
   valor_fixo
 }
 
+enum PixKeyType {
+  cpf
+  cnpj
+  telefone
+  email
+  aleatoria
+}
+
 enum SubscriptionStatus {
   teste
   ativo
@@ -128,6 +136,8 @@ model Profile {
   neighborhood        String             @default("") @map("bairro")
   city                String             @default("") @map("cidade")
   pixKey              String?            @map("chave_pix")
+  pixKeyType          PixKeyType?        @map("chave_pix_tipo")
+  pixHolderName       String?            @map("pix_titular_nome")
   vitrineAtiva        Boolean            @default(true) @map("vitrine_ativa")
   autoBlockEnabled    Boolean            @default(false) @map("bloqueio_automatico")
   workingDays         Int[]              @default([1, 2, 3, 4, 5, 6]) @map("dias_trabalho")
@@ -195,7 +205,10 @@ model Booking {
   paymentStatus        PaymentStatus  @default(pendente) @map("status_pagamento")
   paymentMethod        PaymentMethod? @map("forma_pagamento")
   isOverbook           Boolean        @default(false) @map("is_encaixe")
-  depositAmountInCents Int            @default(0) @map("sinal_valor_centavos")
+  depositAmountInCents  Int            @default(0) @map("sinal_valor_centavos")
+  depositPaid           Boolean        @default(false) @map("sinal_pago")
+  canceledAt            DateTime?      @map("cancelado_em")
+  depositRefundEligible Boolean?       @map("sinal_reembolsavel")
   teamMemberId         String?        @map("membro_id")
   teamMember           TeamMember?    @relation(fields: [teamMemberId], references: [id], onDelete: SetNull)
   notes                String?        @map("observacoes")

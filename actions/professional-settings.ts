@@ -7,6 +7,7 @@ import { withRlsContext } from "@/lib/prisma";
 import { businessFieldSchema } from "@/lib/schemas";
 import { DEPOSIT_PERCENT_LIMITS } from "@/lib/deposit";
 import { normalizeWhatsapp } from "@/lib/format";
+import { normalizePixKey, PIX_KEY_TYPES } from "@/lib/pix";
 
 const serviceSchema = z.object({
   serviceId: z.string().uuid().optional(),
@@ -133,6 +134,8 @@ const profileSettingsSchema = z.object({
   neighborhood: z.string().min(2),
   city: z.string().min(2),
   pixKey: z.string().optional(),
+  pixKeyType: z.enum(PIX_KEY_TYPES).nullable().optional(),
+  pixHolderName: z.string().max(60).optional(),
   vitrineAtiva: z.boolean(),
   autoBlockEnabled: z.boolean(),
   workingDays: z.array(z.number().int().min(0).max(6)).min(1),
@@ -147,8 +150,21 @@ const profileSettingsSchema = z.object({
   depositNote: z.string().max(300).optional(),
 })
   .superRefine((data, ctx) => {
+    const rawPix = data.pixKey?.trim() ?? "";
+
+    if (rawPix) {
+      const pixValidation = normalizePixKey(rawPix, data.pixKeyType);
+      if (!pixValidation.ok) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["pixKey"],
+          message: pixValidation.error,
+        });
+      }
+    }
+
     if (!data.depositEnabled) return;
-    if (!data.pixKey?.trim()) {
+    if (!rawPix) {
       ctx.addIssue({
         code: "custom",
         path: ["pixKey"],
@@ -175,6 +191,10 @@ export const updateProfileSettingsAction = activeProfessionalActionClient
   .inputSchema(profileSettingsSchema)
   .action(async ({ parsedInput, ctx }) => {
     const normalizedWhatsapp = normalizeWhatsapp(parsedInput.whatsapp);
+    const rawPix = parsedInput.pixKey?.trim() || "";
+    const validatedPix = rawPix
+      ? normalizePixKey(rawPix, parsedInput.pixKeyType)
+      : null;
 
     await withRlsContext(
       { userId: ctx.user.id, role: ctx.profile.role },
@@ -191,7 +211,13 @@ export const updateProfileSettingsAction = activeProfessionalActionClient
             address: parsedInput.address?.trim() || "",
             neighborhood: parsedInput.neighborhood.trim(),
             city: parsedInput.city.trim(),
-            pixKey: parsedInput.pixKey?.trim() || null,
+            pixKey:
+              validatedPix && validatedPix.ok
+                ? validatedPix.normalizedKey
+                : null,
+            pixKeyType:
+              validatedPix && validatedPix.ok ? validatedPix.keyType : null,
+            pixHolderName: parsedInput.pixHolderName?.trim() || null,
             vitrineAtiva: parsedInput.vitrineAtiva,
             autoBlockEnabled: parsedInput.autoBlockEnabled,
             workingDays: parsedInput.workingDays,

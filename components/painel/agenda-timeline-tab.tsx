@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  HandCoins,
   Lock,
   MessageCircle,
   Plus,
@@ -22,6 +23,7 @@ import {
 import { toast } from "sonner";
 import {
   createManualBookingAction,
+  toggleBookingDepositPaidAction,
   toggleManualBlockAction,
   updateBookingStatusAction,
 } from "@/actions/professional-agenda";
@@ -79,6 +81,8 @@ export interface AgendaBooking {
   isOverbook: boolean;
   notes: string | null;
   depositAmountInCents: number;
+  depositPaid?: boolean;
+  depositRefundEligible?: boolean | null;
   teamMemberId: string | null;
   teamMember: { name: string } | null;
 }
@@ -185,6 +189,17 @@ export function AgendaTimelineTab({
       },
     },
   );
+
+  const { execute: runToggleDeposit, isExecuting: isTogglingDeposit } =
+    useAction(toggleBookingDepositPaidAction, {
+      onSuccess: () => {
+        toast.success("Status do sinal atualizado!");
+        router.refresh();
+      },
+      onError: ({ error }) => {
+        toast.error(error.serverError || "Erro ao atualizar status do sinal.");
+      },
+    });
 
   const { execute: runToggleBlock, isExecuting: isTogglingBlock } = useAction(
     toggleManualBlockAction,
@@ -608,6 +623,32 @@ export function AgendaTimelineTab({
                                       : "Recebido"}
                                   </Badge>
                                 )}
+                                {booking.depositAmountInCents > 0 &&
+                                  booking.status !== "cancelado" && (
+                                    <Badge
+                                      variant="outline"
+                                      className={cn(
+                                        "text-[11px] font-bold",
+                                        booking.depositPaid
+                                          ? "border-primary/40 bg-sage-surface text-sage-text"
+                                          : "border-amber/50 bg-amber-surface text-amber-text",
+                                      )}
+                                    >
+                                      {booking.depositPaid
+                                        ? `Sinal pago (${formatCurrency(booking.depositAmountInCents)})`
+                                        : `Sinal pendente (${formatCurrency(booking.depositAmountInCents)})`}
+                                    </Badge>
+                                  )}
+                                {booking.status === "cancelado" &&
+                                  booking.depositAmountInCents > 0 &&
+                                  booking.depositRefundEligible && (
+                                    <Badge
+                                      variant="outline"
+                                      className="border-amber/50 bg-amber-surface text-[11px] font-bold text-amber-text"
+                                    >
+                                      Cancelado c/ +24h • Devolução de sinal elegível
+                                    </Badge>
+                                  )}
                               </div>
                               <p className="pt-1 text-sm font-extrabold text-foreground">
                                 {booking.customerName}
@@ -659,6 +700,29 @@ export function AgendaTimelineTab({
                                   <span>Confirmar</span>
                                 </Button>
                               )}
+
+                              {booking.depositAmountInCents > 0 &&
+                                booking.paymentStatus !== "pago" && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={isTogglingDeposit}
+                                    onClick={() =>
+                                      runToggleDeposit({
+                                        bookingId: booking.id,
+                                        depositPaid: !booking.depositPaid,
+                                      })
+                                    }
+                                    className="h-8 gap-1 text-xs font-semibold"
+                                  >
+                                    <HandCoins className="size-3.5 text-primary" />
+                                    <span>
+                                      {booking.depositPaid
+                                        ? "Desmarcar Sinal"
+                                        : "Marcar Sinal Pago"}
+                                    </span>
+                                  </Button>
+                                )}
 
                               <Button
                                 asChild

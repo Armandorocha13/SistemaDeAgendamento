@@ -25,6 +25,12 @@ import {
   getClientIp,
 } from "@/lib/rate-limit";
 import { computeDepositInCents } from "@/lib/deposit";
+import {
+  canCancelBookingOnline,
+  canRescheduleBookingOnline,
+  getOnlineCancelBlockedMessage,
+  ONLINE_RESCHEDULE_BLOCKED_WITH_DEPOSIT_MESSAGE,
+} from "@/lib/cancellation-policy";
 import { ANY_TEAM_MEMBER } from "@/lib/constants";
 import {
   notifyCanceledBooking,
@@ -313,6 +319,15 @@ export const rescheduleCustomerBookingAction = actionClient
           return { error: "Este horário não pode mais ser trocado." };
         }
 
+        if (
+          !canRescheduleBookingOnline(
+            booking.startTime,
+            booking.depositAmountInCents,
+          )
+        ) {
+          return { error: ONLINE_RESCHEDULE_BLOCKED_WITH_DEPOSIT_MESSAGE };
+        }
+
         const profile = await tx.profile.findFirst({
           where: activePublicProfileWhere(booking.profileId),
         });
@@ -410,7 +425,7 @@ export const cancelCustomerBookingAction = actionClient
       });
     }
 
-    const updated = await withRlsContext(
+    const cancelOutcome = await withRlsContext(
       { role: "anon", customerWhatsapp: owner.customerWhatsapp },
       async (tx) => {
         const booking = await tx.booking.findFirst({
@@ -422,25 +437,48 @@ export const cancelCustomerBookingAction = actionClient
         });
 
         if (!booking) {
-          return null;
+          return { kind: "not_found" as const };
         }
 
-        return tx.booking.update({
+        if (!canCancelBookingOnline(booking.startTime)) {
+          return {
+            kind: "blocked_24h" as const,
+            depositAmountInCents: booking.depositAmountInCents,
+          };
+        }
+
+        const updatedBooking = await tx.booking.update({
           where: { id: booking.id },
-          data: { status: "cancelado" },
+          data: {
+            status: "cancelado",
+            canceledAt: new Date(),
+            depositRefundEligible:
+              booking.depositAmountInCents > 0 ? true : null,
+          },
         });
+
+        return { kind: "updated" as const, booking: updatedBooking };
       },
     );
 
-    if (!updated) {
+    if (cancelOutcome.kind === "not_found") {
       returnValidationErrors(cancelCustomerSchema, {
         _errors: ["Este horário não pode mais ser cancelado."],
+      });
+    }
+
+    if (cancelOutcome.kind === "blocked_24h") {
+      returnValidationErrors(cancelCustomerSchema, {
+        _errors: [
+          getOnlineCancelBlockedMessage(cancelOutcome.depositAmountInCents),
+        ],
       });
     }
 
     revalidatePath("/meus-horarios");
     revalidatePath("/painel");
 
+    const updated = cancelOutcome.booking;
     if (updated) {
       after(() => notifyCanceledBooking(updated));
     }

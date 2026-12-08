@@ -36,6 +36,13 @@ const SECTIONS: { title: string; body: string[] }[] = [
     ],
   },
   {
+    title: "Sinal de agendamento e regra das 24 horas",
+    body: [
+      "O profissional pode configurar, opcionalmente, a cobrança de sinal por Pix com geração de QR Code a cada agendamento.",
+      "O cancelamento pelo link com direito à devolução do sinal só está disponível até 24 horas antes do procedimento. Com menos de 24 horas de antecedência, alterações e cancelamentos ficam bloqueados no sistema e exigem contato direto pelo WhatsApp do profissional.",
+    ],
+  },
+  {
     title: "Disponibilidade",
     body: [
       "Trabalhamos para manter o serviço no ar, mas pode haver paradas para manutenção ou por falhas de terceiros.",

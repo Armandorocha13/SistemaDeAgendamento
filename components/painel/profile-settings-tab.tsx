@@ -23,6 +23,11 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { DepositType } from "@/lib/deposit";
+import {
+  formatPixKeyDisplay,
+  inferPixKeyType,
+  type PixKeyType,
+} from "@/lib/pix";
 import { DepositSettingsCard } from "./deposit-settings-card";
 
 export interface ProfileSettingsData {
@@ -36,6 +41,8 @@ export interface ProfileSettingsData {
   neighborhood: string;
   city: string;
   pixKey: string | null;
+  pixKeyType?: PixKeyType | null;
+  pixHolderName?: string | null;
   vitrineAtiva: boolean;
   autoBlockEnabled: boolean;
   workingDays: number[];
@@ -67,7 +74,16 @@ export function ProfileSettingsTab({
   const [address, setAddress] = useState(profile.address);
   const [neighborhood, setNeighborhood] = useState(profile.neighborhood);
   const [city, setCity] = useState(profile.city);
-  const [pixKey, setPixKey] = useState(profile.pixKey ?? "");
+  const initialPixType: PixKeyType =
+    profile.pixKeyType ??
+    (profile.pixKey ? inferPixKeyType(profile.pixKey) : "cpf");
+  const [pixKeyType, setPixKeyType] = useState<PixKeyType>(initialPixType);
+  const [pixKey, setPixKey] = useState(
+    profile.pixKey ? formatPixKeyDisplay(profile.pixKey, initialPixType) : "",
+  );
+  const [pixHolderName, setPixHolderName] = useState(
+    profile.pixHolderName ?? "",
+  );
   const [depositEnabled, setDepositEnabled] = useState(profile.depositEnabled);
   const [depositType, setDepositType] = useState<DepositType>(
     profile.depositType,
@@ -135,6 +151,8 @@ export function ProfileSettingsTab({
       neighborhood,
       city,
       pixKey,
+      pixKeyType,
+      pixHolderName,
       vitrineAtiva,
       autoBlockEnabled,
       workingDays,
@@ -229,12 +247,19 @@ export function ProfileSettingsTab({
       </Card>
 
       <DepositSettingsCard
+        pixKey={pixKey}
+        pixKeyType={pixKeyType}
+        pixHolderName={pixHolderName}
+        defaultHolderName={fullName}
+        city={city}
         depositEnabled={depositEnabled}
         depositType={depositType}
         depositPercent={depositPercent}
         depositFixedReais={depositFixedReais}
         depositNote={depositNote}
-        hasPixKey={pixKey.trim().length > 0}
+        onPixKeyChange={setPixKey}
+        onPixKeyTypeChange={setPixKeyType}
+        onPixHolderNameChange={setPixHolderName}
         onDepositEnabledChange={setDepositEnabled}
         onDepositTypeChange={setDepositType}
         onDepositPercentChange={setDepositPercent}
@@ -287,25 +312,14 @@ export function ProfileSettingsTab({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="setWhatsapp">WhatsApp</Label>
-              <Input
-                id="setWhatsapp"
-                required
-                value={whatsapp}
-                onChange={(e) => setWhatsapp(formatWhatsappMask(e.target.value))}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="setPix">Sua Chave Pix</Label>
-              <Input
-                id="setPix"
-                value={pixKey}
-                onChange={(e) => setPixKey(e.target.value)}
-                placeholder="CPF, celular ou e-mail"
-              />
-            </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="setWhatsapp">WhatsApp de Atendimento</Label>
+            <Input
+              id="setWhatsapp"
+              required
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(formatWhatsappMask(e.target.value))}
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
