@@ -1,8 +1,6 @@
 "use client";
 
-import { Copy, HandCoins } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { HandCoins, QrCode, ShieldCheck } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 
 interface DepositNoticeProps {
@@ -14,20 +12,9 @@ interface DepositNoticeProps {
 
 export function DepositNotice({
   depositAmountInCents,
-  pixKey,
   depositNote,
   title,
 }: DepositNoticeProps) {
-  async function copyPixKey() {
-    if (!pixKey) return;
-    try {
-      await navigator.clipboard.writeText(pixKey);
-      toast.success("Chave Pix copiada!");
-    } catch {
-      toast.error("Não foi possível copiar. Selecione a chave e copie.");
-    }
-  }
-
   return (
     <div className="space-y-3 rounded-2xl border-2 border-amber/50 bg-amber-surface p-4 text-amber-text">
       <div className="flex items-start gap-3">
@@ -37,29 +24,30 @@ export function DepositNotice({
           <p className="text-2xl font-extrabold">
             {formatCurrency(depositAmountInCents)}
           </p>
-          <p className="text-sm">
-            O sinal é pago por Pix direto para o profissional.
+          <p className="flex items-center gap-1.5 text-sm font-medium">
+            <QrCode className="size-4 shrink-0" />
+            <span>
+              Ao confirmar, geraremos o QR Code Pix exclusivo deste agendamento.
+            </span>
           </p>
         </div>
       </div>
 
-      {pixKey && (
-        <div className="space-y-2 rounded-xl bg-card p-3 text-foreground">
-          <p className="text-sm text-muted-foreground">Chave Pix</p>
-          <p className="text-base font-bold break-all select-all">{pixKey}</p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={copyPixKey}
-            className="h-11 w-full rounded-xl text-base font-semibold"
-          >
-            <Copy className="size-4" />
-            <span>Copiar chave Pix</span>
-          </Button>
-        </div>
+      {depositNote && (
+        <p className="rounded-xl bg-card/70 p-3 text-sm whitespace-pre-line text-foreground">
+          {depositNote}
+        </p>
       )}
 
-      {depositNote && <p className="text-sm whitespace-pre-line">{depositNote}</p>}
+      <div className="flex items-start gap-2 rounded-xl bg-card/85 p-3 text-xs font-medium text-foreground">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+        <span>
+          <strong>Regra de cancelamento:</strong> devolução integral do sinal
+          somente para cancelamentos feitos até <strong>24 horas antes</strong>{" "}
+          do procedimento. Faltando menos de 24h, o contato deve ser feito
+          diretamente pelo WhatsApp do profissional.
+        </span>
+      </div>
     </div>
   );
 }

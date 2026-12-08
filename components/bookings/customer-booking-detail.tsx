@@ -112,7 +112,11 @@ export function CustomerBookingDetail({
         </p>
       </section>
 
-      <CustomerBookingCard booking={booking} onChanged={() => router.refresh()} />
+      <CustomerBookingCard
+        booking={booking}
+        defaultShowPixQr
+        onChanged={() => router.refresh()}
+      />
 
       <div className="space-y-2 rounded-2xl border bg-card p-4 shadow-xs">
         <p className="text-sm font-bold text-foreground">

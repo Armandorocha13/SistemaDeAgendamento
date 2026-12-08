@@ -193,6 +193,7 @@ export const updateBookingStatusAction = activeProfessionalActionClient
               ? {
                   paymentStatus: "pendente",
                   paymentMethod: null,
+                  canceledAt: booking.canceledAt ?? new Date(),
                 }
               : {}),
           },
@@ -202,6 +203,42 @@ export const updateBookingStatusAction = activeProfessionalActionClient
 
     revalidatePath("/painel");
     revalidatePath(`/espaco/${ctx.profile.id}`);
+    revalidatePath("/meus-horarios");
+
+    return { ok: true };
+  });
+
+const toggleDepositPaidSchema = z.object({
+  bookingId: z.string().uuid(),
+  depositPaid: z.boolean(),
+});
+
+export const toggleBookingDepositPaidAction = activeProfessionalActionClient
+  .inputSchema(toggleDepositPaidSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    await withRlsContext(
+      { userId: ctx.user.id, role: ctx.profile.role },
+      async (tx) => {
+        const booking = await tx.booking.findFirst({
+          where: {
+            id: parsedInput.bookingId,
+            profileId: ctx.profile.id,
+          },
+          select: { id: true },
+        });
+
+        if (!booking) {
+          throw new Error("Agendamento não encontrado.");
+        }
+
+        await tx.booking.update({
+          where: { id: booking.id },
+          data: { depositPaid: parsedInput.depositPaid },
+        });
+      },
+    );
+
+    revalidatePath("/painel");
     revalidatePath("/meus-horarios");
 
     return { ok: true };

@@ -1,4 +1,5 @@
 import type { DepositType } from "@/lib/deposit";
+import type { PixKeyType } from "@/lib/pix";
 import { ANY_TEAM_MEMBER } from "@/lib/constants";
 
 export interface BookingServiceItem {
@@ -36,6 +37,8 @@ export interface BookingProfessional {
   services: BookingServiceItem[];
   blockedDates: string[];
   pixKey: string | null;
+  pixKeyType?: PixKeyType | null;
+  pixHolderName?: string | null;
   depositEnabled: boolean;
   depositType: DepositType;
   depositValue: number;

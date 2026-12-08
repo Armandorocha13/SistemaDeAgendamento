@@ -22,6 +22,7 @@ import {
 } from "@/lib/format";
 import { BookingSummary } from "./booking-summary";
 import { DepositNotice } from "./deposit-notice";
+import { PixQrCodeCard } from "@/components/shared/pix-qr-code-card";
 import {
   formatProfessionalAddress,
   type BookingProfessional,
@@ -111,14 +112,28 @@ export function BookingSuccess({ professional, booking }: BookingSuccessProps) {
             ]}
           />
 
-          {hasDeposit && (
-            <DepositNotice
-              title="Falta só o sinal para garantir seu horário"
-              depositAmountInCents={booking.depositAmountInCents}
-              pixKey={professional.pixKey}
-              depositNote={professional.depositNote}
-            />
-          )}
+          {hasDeposit &&
+            (professional.pixKey ? (
+              <PixQrCodeCard
+                pixKey={professional.pixKey}
+                pixKeyType={professional.pixKeyType}
+                holderName={
+                  professional.pixHolderName || professional.fullName
+                }
+                city={professional.city}
+                amountInCents={booking.depositAmountInCents}
+                referenceId={booking.bookingId}
+                depositNote={professional.depositNote}
+                title="Falta só o sinal via Pix para garantir seu horário"
+              />
+            ) : (
+              <DepositNotice
+                title="Falta só o sinal para garantir seu horário"
+                depositAmountInCents={booking.depositAmountInCents}
+                pixKey={professional.pixKey}
+                depositNote={professional.depositNote}
+              />
+            ))}
 
           <Button
             asChild
@@ -133,7 +148,7 @@ export function BookingSuccess({ professional, booking }: BookingSuccessProps) {
               <MessageCircle className="size-5" />
               <span>
                 {hasDeposit
-                  ? "Enviar comprovante no WhatsApp"
+                  ? "Já paguei — enviar comprovante no WhatsApp"
                   : "Avisar o profissional no WhatsApp"}
               </span>
             </a>
